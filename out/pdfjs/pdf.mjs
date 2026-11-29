@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = eb8b817
+ * pdfjsBuild = 62f8448
  */
 
 ;// ./src/shared/util.js
@@ -2057,7 +2057,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "7443897e-f14a-4757-be99-c06e502c350e";
+const INTERNAL_EVT = "df18e5e0-edf3-4c93-b467-5b4655b91242";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -16282,6 +16282,10 @@ class TextLayer {
       if (!width) {
         const pixelRatio = this.#pixelRatio;
         const measuredSize = TextLayer.#quantizeFontSize(fontSize * this.#scale / pixelRatio) * pixelRatio;
+        const kerning = this.#hasTextLayerFonts ? "normal" : "auto";
+        if (ctx.fontKerning !== kerning) {
+          ctx.fontKerning = kerning;
+        }
         TextLayer.#ensureCtxFont(ctx, measuredSize, style.fontFamily);
         width = ctx.measureText(div.textContent).width * fontSize / measuredSize;
       }
@@ -18283,7 +18287,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "eb8b817";
+const build = "62f8448";
 
 ;// ./src/display/editor/color_picker.js
 
