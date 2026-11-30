@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 9e2f31c
+ * pdfjsBuild = 857d643
  */
 
 ;// ./src/shared/util.js
@@ -1685,8 +1685,9 @@ function setLayerDimensions(div, viewport, mustFlip = false, mustRotate = true) 
     const {
       style
     } = div;
-    const widthStr = `round(down, var(--total-scale-factor) * ${pageWidth}px, var(--scale-round-x))`,
-      heightStr = `round(down, var(--total-scale-factor) * ${pageHeight}px, var(--scale-round-y))`;
+    const dimension = (size, axis) => `calc(round(down, var(--total-scale-factor) * ${size}px, var(--scale-round-${axis})) / var(--layer-zoom))`;
+    const widthStr = dimension(pageWidth, "x");
+    const heightStr = dimension(pageHeight, "y");
     if (!mustFlip || viewport.rotation % 180 === 0) {
       style.width = widthStr;
       style.height = heightStr;
@@ -2057,7 +2058,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "b88ffe5b-5178-4e90-8cbc-5fa2a91bd6b5";
+const INTERNAL_EVT = "87f01339-cd52-4a7a-9171-3276fbfe4809";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -16031,12 +16032,12 @@ const TX = new Float32Array(6);
 class TextLayer {
   #capability = createPromiseCapability();
   #container = null;
+  #ctx = null;
   #disableProcessItems = false;
   #fontInspectorEnabled = !!globalThis.FontInspector?.enabled;
   #fonts = new Map();
   #imagesHandler = null;
   #lang = null;
-  #layoutTextParams = null;
   #hasTextLayerFonts = false;
   #ownerDocument;
   #pageHeight = 0;
@@ -16077,13 +16078,8 @@ class TextLayer {
     this.#container = this.#rootContainer = container;
     this.#ownerDocument = container.ownerDocument || globalThis.document;
     this.#imagesHandler = images;
-    this.#scale = viewport.scale * this.#pixelRatio;
+    this.#scale = viewport.scale * viewport.userUnit;
     this.#rotation = viewport.rotation;
-    this.#layoutTextParams = {
-      div: null,
-      properties: null,
-      ctx: null
-    };
     const {
       pageWidth,
       pageHeight,
@@ -16094,11 +16090,10 @@ class TextLayer {
     this.#pageWidth = pageWidth;
     this.#pageHeight = pageHeight;
     TextLayer.#ensureMinFontSizeComputed();
-    container.style.setProperty("--min-font-size", TextLayer.#minFontSize);
     setLayerDimensions(container, viewport);
     this.#capability.promise.finally(() => {
       TextLayer.#pendingTextLayers.delete(this);
-      this.#layoutTextParams = null;
+      this.#ctx = null;
       this.#styleCache = null;
     }).catch(noopFn);
   }
@@ -16153,7 +16148,6 @@ class TextLayer {
   update({
     viewport
   }) {
-    const scale = viewport.scale * OutputScale.pixelRatio;
     const rotation = viewport.rotation;
     if (rotation !== this.#rotation) {
       this.#rotation = rotation;
@@ -16161,10 +16155,8 @@ class TextLayer {
         rotation
       });
     }
-    if (scale !== this.#scale) {
-      this.#scale = scale;
-      this.#pixelRatio = OutputScale.pixelRatio;
-    }
+    this.#scale = viewport.scale * viewport.userUnit;
+    this.#pixelRatio = OutputScale.pixelRatio;
   }
   cancel() {
     const abortEx = new AbortException("TextLayer task cancelled.");
@@ -16226,7 +16218,6 @@ class TextLayer {
     if (this.#disableProcessItems) {
       return;
     }
-    this.#layoutTextParams.ctx ??= TextLayer.#getCtx(this.#ownerDocument, this.#lang);
     const textDivs = this.#textDivs,
       textContentItemsStr = this.#textContentItemsStr;
     for (const item of items) {
@@ -16258,130 +16249,94 @@ class TextLayer {
   }
   #appendText(geom) {
     const textDiv = this.#ownerDocument.createElement("span");
-    const isSpace = geom.str === " ";
-    const textDivProperties = {
-      angle: 0,
-      canvasWidth: 0,
-      hasText: geom.str !== "",
-      hasEOL: geom.hasEOL,
-      fontSize: 0,
-      fontAdvance: 0,
-      scaleX: 1
-    };
     this.#textDivs.push(textDiv);
-    Util.transform(this.#transform, geom.transform, TX);
-    let angle = Math.atan2(TX[1], TX[0]);
-    const style = this.#styleCache[geom.fontName];
-    if (style.vertical) {
-      angle += Math.PI / 2;
-    }
     const {
-      textLayerFont
+      str,
+      fontName
+    } = geom;
+    const style = this.#styleCache[fontName];
+    const {
+      textLayerFont,
+      vertical
     } = style;
     let fontFamily,
       ascent,
+      fontAdvance = 0,
       advanceScale = 1;
     const hasTextLayerFont = textLayerFont && this.#fonts.get(textLayerFont.name)?.fontFace.status === "loaded";
     if (hasTextLayerFont) {
       fontFamily = textLayerFont.name;
       ascent = textLayerFont.ascent;
       advanceScale = textLayerFont.advanceScale;
-      textDivProperties.fontAdvance = (geom.textLayerAdvance ?? 0) / advanceScale;
+      fontAdvance = (geom.textLayerAdvance ?? 0) / advanceScale;
     } else {
       fontFamily = this.#fontInspectorEnabled && style.fontSubstitution || style.fontFamily;
       fontFamily = TextLayer.fontFamilyMap.get(fontFamily) || fontFamily;
     }
+    Util.transform(this.#transform, geom.transform, TX);
+    const baselineLength = Math.hypot(TX[0], TX[1]);
     const fontHeight = Math.hypot(TX[2], TX[3]);
-    const fontAscent = fontHeight * (ascent ?? TextLayer.#getAscent(fontFamily, style, this.#layoutTextParams.ctx));
-    let left, top;
-    if (angle === 0) {
-      left = TX[4];
-      top = TX[5] - fontAscent;
-    } else {
-      left = TX[4] + fontAscent * Math.sin(angle);
-      top = TX[5] - fontAscent * Math.cos(angle);
+    const baselineX = baselineLength ? TX[0] / baselineLength : 1;
+    const baselineY = baselineLength ? TX[1] / baselineLength : 0;
+    const a = vertical ? -baselineY : baselineX;
+    const b = vertical ? baselineX : baselineY;
+    const isMirrored = TX[0] * TX[3] >= TX[1] * TX[2];
+    let c = -b,
+      d = a;
+    if (!vertical && !isMirrored) {
+      c = -TX[2] / fontHeight;
+      d = -TX[3] / fontHeight;
     }
+    const fontAscent = fontHeight * (ascent ?? TextLayer.#getAscent(fontFamily, style, this.#getCtx()));
+    const left = TX[4] - fontAscent * c;
+    const top = TX[5] - fontAscent * d;
     const divStyle = textDiv.style;
     divStyle.left = `${(100 * left / this.#pageWidth).toFixed(3)}%`;
     divStyle.top = `${(100 * top / this.#pageHeight).toFixed(3)}%`;
-    const roundedFontHeight = Math.round(fontHeight * 100) / 100;
-    divStyle.setProperty("--font-height", `${roundedFontHeight}px`);
+    const fontSize = Math.round(fontHeight * 100) / 100;
+    const fontSizeScale = TextLayer.#minFontSize;
+    divStyle.fontSize = `${fontSize * fontSizeScale}px`;
     divStyle.fontFamily = fontFamily;
-    textDivProperties.fontSize = roundedFontHeight;
     textDiv.setAttribute("role", "presentation");
-    textDiv.textContent = geom.str;
+    textDiv.textContent = str;
     textDiv.dir = geom.dir;
     if (this.#fontInspectorEnabled) {
-      textDiv.dataset.fontName = style.fontSubstitutionLoadedName || geom.fontName;
+      textDiv.dataset.fontName = style.fontSubstitutionLoadedName || fontName;
     }
-    if (angle !== 0) {
-      textDivProperties.angle = angle * (180 / Math.PI);
-    }
-    let shouldScaleText = geom.str.length > 1 || hasTextLayerFont && (!isSpace || advanceScale !== 1);
-    const scaleX = geom.transform[0],
-      scaleY = geom.transform[3];
-    if (!shouldScaleText && !isSpace && scaleX !== scaleY) {
-      const absScaleX = Math.abs(scaleX),
-        absScaleY = Math.abs(scaleY);
-      shouldScaleText = Math.max(absScaleX, absScaleY) > 1.5 * Math.min(absScaleX, absScaleY);
-    }
-    if (shouldScaleText) {
-      textDivProperties.canvasWidth = style.vertical ? geom.height : geom.width;
-      if (!textDivProperties.canvasWidth && textDivProperties.fontAdvance > 0) {
-        textDivProperties.scaleX = 0;
+    if (str) {
+      const shouldFitWidth = str.length > 1 || (str === " " ? hasTextLayerFont && advanceScale !== 1 : hasTextLayerFont || Math.max(baselineLength, fontHeight) > 1.5 * Math.min(baselineLength, fontHeight));
+      const scaleX = shouldFitWidth ? this.#getWidthScale(str, fontFamily, fontSize, vertical ? geom.height : geom.width, fontAdvance) : 1;
+      if (a !== 1 || b !== 0 || c !== 0 || d !== 1 || scaleX !== 1 || fontSizeScale !== 1) {
+        const sx = scaleX / fontSizeScale;
+        divStyle.transform = `matrix(${a * sx},${b * sx},${c / fontSizeScale},${d / fontSizeScale},0,0)`;
       }
-    }
-    this.#layoutTextParams.div = textDiv;
-    this.#layoutTextParams.properties = textDivProperties;
-    this.#layout(this.#layoutTextParams);
-    if (textDivProperties.hasText) {
       this.#container.append(textDiv);
     }
-    if (textDivProperties.hasEOL) {
+    if (geom.hasEOL) {
       const br = this.#ownerDocument.createElement("br");
       br.setAttribute("role", "presentation");
       this.#container.append(br);
     }
   }
-  #layout(params) {
-    const {
-      div,
-      properties,
-      ctx
-    } = params;
-    const {
-      style
-    } = div;
-    const {
-      canvasWidth,
-      fontSize,
-      fontAdvance
-    } = properties;
-    let {
-      scaleX
-    } = properties;
-    if (canvasWidth !== 0 && fontSize !== 0 && properties.hasText) {
-      let width = fontAdvance * fontSize;
-      if (!width) {
-        const pixelRatio = this.#pixelRatio;
-        const measuredSize = TextLayer.#quantizeFontSize(fontSize * this.#scale / pixelRatio) * pixelRatio;
-        const kerning = this.#hasTextLayerFonts ? "normal" : "auto";
-        if (ctx.fontKerning !== kerning) {
-          ctx.fontKerning = kerning;
-        }
-        TextLayer.#ensureCtxFont(ctx, measuredSize, style.fontFamily);
-        width = ctx.measureText(div.textContent).width * fontSize / measuredSize;
+  #getWidthScale(text, fontFamily, fontSize, targetWidth, fontAdvance) {
+    if (targetWidth === 0) {
+      return fontAdvance > 0 ? 0 : 1;
+    }
+    if (fontSize === 0) {
+      return 1;
+    }
+    let width = fontAdvance * fontSize;
+    if (!width) {
+      const measuredSize = TextLayer.#quantizeFontSize(fontSize * this.#scale) * this.#pixelRatio;
+      const ctx = this.#getCtx();
+      const kerning = this.#hasTextLayerFonts ? "normal" : "auto";
+      if (ctx.fontKerning !== kerning) {
+        ctx.fontKerning = kerning;
       }
-      if (width > 0) {
-        scaleX = canvasWidth / width;
-      }
+      TextLayer.#ensureCtxFont(ctx, measuredSize, fontFamily);
+      width = ctx.measureText(text).width * fontSize / measuredSize;
     }
-    if (scaleX !== 1) {
-      style.setProperty("--scale-x", scaleX);
-    }
-    if (properties.angle !== 0) {
-      style.setProperty("--rotate", `${properties.angle}deg`);
-    }
+    return width > 0 && Math.abs(targetWidth - width) > 0.01 ? targetWidth / width : 1;
   }
   static cleanup() {
     if (this.#pendingTextLayers.size > 0) {
@@ -16396,9 +16351,14 @@ class TextLayer {
     }
     this.#canvasContexts.clear();
   }
-  static #getCtx(ownerDocument, lang = null) {
-    const contexts = this.#canvasContexts.getOrInsertComputed(ownerDocument, makeMap);
-    let ctx = contexts.get(lang ||= "");
+  #getCtx() {
+    if (this.#ctx) {
+      return this.#ctx;
+    }
+    const ownerDocument = this.#ownerDocument;
+    const lang = this.#lang || "";
+    const contexts = TextLayer.#canvasContexts.getOrInsertComputed(ownerDocument, makeMap);
+    let ctx = contexts.get(lang);
     if (!ctx) {
       const canvas = ownerDocument.createElement("canvas");
       canvas.style.cssText = "position:absolute;top:0;left:0;width:0;height:0;display:none;" + "letter-spacing:normal;word-spacing:normal";
@@ -16409,13 +16369,13 @@ class TextLayer {
         willReadFrequently: true
       });
       contexts.set(lang, ctx);
-      this.#canvasCtxFonts.set(ctx, {
+      TextLayer.#canvasCtxFonts.set(ctx, {
         size: 0,
         family: "",
         ascents: new Map()
       });
     }
-    return ctx;
+    return this.#ctx = ctx;
   }
   static #quantizeFontSize(size) {
     size = Math.fround(size);
@@ -18370,7 +18330,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "9e2f31c";
+const build = "857d643";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -23726,6 +23686,9 @@ class DrawingEditor extends AnnotationEditor {
   }) {
     return target;
   }
+  static _getDrawingBox(_parent, target) {
+    return target.getBoundingClientRect();
+  }
   static _getPointerCoords({
     offsetX,
     offsetY,
@@ -23774,7 +23737,7 @@ class DrawingEditor extends AnnotationEditor {
       y: boxY,
       width: parentWidth,
       height: parentHeight
-    } = target.getBoundingClientRect();
+    } = this._getDrawingBox(parent, target);
     const ac = DrawingEditor.#currentDrawingAC = new AbortController();
     const signal = parent.combinedSignal(ac);
     CurrentPointers.setPointer(pointerType, pointerId);
@@ -25181,6 +25144,9 @@ class HighlightEditor extends DrawingEditor {
     target
   }) {
     return target.closest(".textLayer");
+  }
+  static _getDrawingBox(parent) {
+    return parent.div.getBoundingClientRect();
   }
   static _getPointerCoords({
     x,
