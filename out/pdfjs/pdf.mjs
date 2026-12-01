@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 857d643
+ * pdfjsBuild = 4034f85
  */
 
 ;// ./src/shared/util.js
@@ -2058,7 +2058,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "87f01339-cd52-4a7a-9171-3276fbfe4809";
+const INTERNAL_EVT = "0c1a9cdf-66a6-4b7e-922a-3bdc1ab66b65";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -16028,6 +16028,7 @@ class RendererWorker {
 
 const MAX_TEXT_DIVS_TO_RENDER = 100000;
 const DEFAULT_FONT_SIZE = 30;
+const SPACING_PROPERTIES = ["letterSpacing", "wordSpacing"];
 const TX = new Float32Array(6);
 class TextLayer {
   #capability = createPromiseCapability();
@@ -16218,10 +16219,8 @@ class TextLayer {
     if (this.#disableProcessItems) {
       return;
     }
-    const textDivs = this.#textDivs,
-      textContentItemsStr = this.#textContentItemsStr;
     for (const item of items) {
-      if (textDivs.length > MAX_TEXT_DIVS_TO_RENDER) {
+      if (this.#textDivs.length > MAX_TEXT_DIVS_TO_RENDER) {
         warn("Ignoring additional textDivs for performance reasons.");
         this.#disableProcessItems = true;
         return;
@@ -16243,7 +16242,6 @@ class TextLayer {
         }
         continue;
       }
-      textContentItemsStr.push(item.str);
       this.#appendText(item);
     }
   }
@@ -16251,7 +16249,7 @@ class TextLayer {
     const textDiv = this.#ownerDocument.createElement("span");
     this.#textDivs.push(textDiv);
     const {
-      str,
+      str: extractedText,
       fontName
     } = geom;
     const style = this.#styleCache[fontName];
@@ -16261,14 +16259,12 @@ class TextLayer {
     } = style;
     let fontFamily,
       ascent,
-      fontAdvance = 0,
       advanceScale = 1;
     const hasTextLayerFont = textLayerFont && this.#fonts.get(textLayerFont.name)?.fontFace.status === "loaded";
     if (hasTextLayerFont) {
       fontFamily = textLayerFont.name;
       ascent = textLayerFont.ascent;
       advanceScale = textLayerFont.advanceScale;
-      fontAdvance = (geom.textLayerAdvance ?? 0) / advanceScale;
     } else {
       fontFamily = this.#fontInspectorEnabled && style.fontSubstitution || style.fontFamily;
       fontFamily = TextLayer.fontFamilyMap.get(fontFamily) || fontFamily;
@@ -16276,6 +16272,7 @@ class TextLayer {
     Util.transform(this.#transform, geom.transform, TX);
     const baselineLength = Math.hypot(TX[0], TX[1]);
     const fontHeight = Math.hypot(TX[2], TX[3]);
+    const useGlyphSpacing = hasTextLayerFont && !vertical && geom.letterSpacing !== undefined;
     const baselineX = baselineLength ? TX[0] / baselineLength : 1;
     const baselineY = baselineLength ? TX[1] / baselineLength : 0;
     const a = vertical ? -baselineY : baselineX;
@@ -16293,19 +16290,36 @@ class TextLayer {
     const divStyle = textDiv.style;
     divStyle.left = `${(100 * left / this.#pageWidth).toFixed(3)}%`;
     divStyle.top = `${(100 * top / this.#pageHeight).toFixed(3)}%`;
-    const fontSize = Math.round(fontHeight * 100) / 100;
+    const fontSize = useGlyphSpacing ? Number(fontHeight.toPrecision(5)) : Math.round(fontHeight * 100) / 100;
     const fontSizeScale = TextLayer.#minFontSize;
     divStyle.fontSize = `${fontSize * fontSizeScale}px`;
     divStyle.fontFamily = fontFamily;
+    if (useGlyphSpacing) {
+      const spacingScale = fontSizeScale / (1000 * advanceScale);
+      for (const property of SPACING_PROPERTIES) {
+        const spacing = Math.round((geom[property] ?? 0) * fontSize * 1000);
+        if (spacing) {
+          divStyle[property] = `${spacing * spacingScale}px`;
+        }
+      }
+    }
     textDiv.setAttribute("role", "presentation");
+    const str = useGlyphSpacing ? geom.textLayerStr ?? extractedText : extractedText;
+    this.#textContentItemsStr.push(str);
     textDiv.textContent = str;
     textDiv.dir = geom.dir;
     if (this.#fontInspectorEnabled) {
       textDiv.dataset.fontName = style.fontSubstitutionLoadedName || fontName;
     }
     if (str) {
-      const shouldFitWidth = str.length > 1 || (str === " " ? hasTextLayerFont && advanceScale !== 1 : hasTextLayerFont || Math.max(baselineLength, fontHeight) > 1.5 * Math.min(baselineLength, fontHeight));
-      const scaleX = shouldFitWidth ? this.#getWidthScale(str, fontFamily, fontSize, vertical ? geom.height : geom.width, fontAdvance) : 1;
+      let scaleX = 1;
+      if (useGlyphSpacing) {
+        if (fontHeight > 0) {
+          scaleX = baselineLength / fontHeight * advanceScale;
+        }
+      } else if (str.length > 1 || (str === " " ? advanceScale !== 1 : hasTextLayerFont || Math.max(baselineLength, fontHeight) > 1.5 * Math.min(baselineLength, fontHeight))) {
+        scaleX = this.#getWidthScale(str, fontFamily, fontSize, vertical ? geom.height : geom.width, hasTextLayerFont ? (geom.textLayerAdvance ?? 0) / advanceScale : 0);
+      }
       if (a !== 1 || b !== 0 || c !== 0 || d !== 1 || scaleX !== 1 || fontSizeScale !== 1) {
         const sx = scaleX / fontSizeScale;
         divStyle.transform = `matrix(${a * sx},${b * sx},${c / fontSizeScale},${d / fontSizeScale},0,0)`;
@@ -18330,7 +18344,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "857d643";
+const build = "4034f85";
 
 ;// ./src/display/editor/color_picker.js
 
