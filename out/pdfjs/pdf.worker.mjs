@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 4034f85
+ * pdfjsBuild = b46b47f
  */
 /******/ var __webpack_modules__ = ({
 
@@ -20665,8 +20665,11 @@ class PartialEvaluator {
     }
     return transferMaps;
   }
-  handleTilingType(fn, color, resources, pattern, patternDict, operatorList, task, localTilingPatternCache, seenRefs) {
+  handleTilingType(fn, color, resources, pattern, patternDict, operatorList, task, localTilingPatternCache, seenRefs, baseTransform) {
     const tilingOpList = new operator_list.CheckedOperatorList();
+    const matrix = (0,core_utils.lookupMatrix)(patternDict.getArray("Matrix"), null);
+    const initialState = new EvalState();
+    initialState.ctm = matrix ? util.Util.transform(baseTransform, matrix) : baseTransform;
     const patternResources = primitives.Dict.merge({
       xref: this.xref,
       dictArray: [patternDict.get("Resources"), resources]
@@ -20676,6 +20679,7 @@ class PartialEvaluator {
       task,
       resources: patternResources,
       operatorList: tilingOpList,
+      initialState,
       prevRefs: seenRefs
     }).then(function () {
       const operatorListIR = tilingOpList.getIR();
@@ -21116,7 +21120,7 @@ class PartialEvaluator {
         const typeNum = dict.get("PatternType");
         if (typeNum === PatternType.TILING) {
           const color = cs.base ? cs.base.getRgbHex(args, 0) : null;
-          return this.handleTilingType(fn, color, resources, pattern, dict, operatorList, task, localTilingPatternCache, seenRefs);
+          return this.handleTilingType(fn, color, resources, pattern, dict, operatorList, task, localTilingPatternCache, seenRefs, baseTransform);
         } else if (typeNum === PatternType.SHADING) {
           const shading = dict.get("Shading");
           const matrix = (0,core_utils.lookupMatrix)(dict.getArray("Matrix"), null);
