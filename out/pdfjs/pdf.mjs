@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = b46b47f
+ * pdfjsBuild = 99b87c5
  */
 
 ;// ./src/shared/util.js
@@ -2058,7 +2058,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "8941ff8b-c5f4-439d-9b02-aea780bc6c3d";
+const INTERNAL_EVT = "4322be57-cbb1-4482-b8ca-c208ae0e66a9";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -16276,26 +16276,27 @@ class TextLayer {
     }
     Util.transform(this.#transform, geom.transform, TX);
     const baselineLength = Math.hypot(TX[0], TX[1]);
-    const fontHeight = Math.hypot(TX[2], TX[3]);
-    const useGlyphSpacing = hasTextLayerFont && !vertical && geom.letterSpacing !== undefined;
+    const nativeColumn = vertical && hasTextLayerFont && baselineLength > 0;
+    const useGlyphSpacing = (vertical ? nativeColumn : hasTextLayerFont) && geom.letterSpacing !== undefined;
+    const fontHeight = nativeColumn ? baselineLength : Math.hypot(TX[2], TX[3]);
     const baselineX = baselineLength ? TX[0] / baselineLength : 1;
     const baselineY = baselineLength ? TX[1] / baselineLength : 0;
-    const a = vertical ? -baselineY : baselineX;
-    const b = vertical ? baselineX : baselineY;
-    const isMirrored = TX[0] * TX[3] >= TX[1] * TX[2];
+    const rotate = vertical && !nativeColumn;
+    const a = rotate ? -baselineY : baselineX;
+    const b = rotate ? baselineX : baselineY;
     let c = -b,
       d = a;
-    if (!vertical && !isMirrored) {
+    if (nativeColumn || !vertical && TX[0] * TX[3] < TX[1] * TX[2]) {
       c = -TX[2] / fontHeight;
       d = -TX[3] / fontHeight;
     }
     const fontAscent = fontHeight * (ascent ?? TextLayer.#getAscent(fontFamily, style, this.#getCtx()));
-    const left = TX[4] - fontAscent * c;
-    const top = TX[5] - fontAscent * d;
+    const left = TX[4] - fontAscent * (nativeColumn ? a : c);
+    const top = TX[5] - fontAscent * (nativeColumn ? b : d);
     const divStyle = textDiv.style;
     divStyle.left = `${(100 * left / this.#pageWidth).toFixed(3)}%`;
     divStyle.top = `${(100 * top / this.#pageHeight).toFixed(3)}%`;
-    const fontSize = useGlyphSpacing ? Number(fontHeight.toPrecision(5)) : Math.round(fontHeight * 100) / 100;
+    const fontSize = useGlyphSpacing || nativeColumn ? Number(fontHeight.toPrecision(5)) : Math.round(fontHeight * 100) / 100;
     const fontSizeScale = TextLayer.#minFontSize;
     divStyle.fontSize = `${fontSize * fontSizeScale}px`;
     divStyle.fontFamily = fontFamily;
@@ -16312,22 +16313,32 @@ class TextLayer {
     const str = useGlyphSpacing ? geom.textLayerStr ?? extractedText : extractedText;
     this.#textContentItemsStr.push(str);
     textDiv.textContent = str;
-    textDiv.dir = geom.dir;
+    if (nativeColumn) {
+      textDiv.setAttribute("data-vertical", "");
+    }
+    textDiv.dir = nativeColumn ? "ltr" : geom.dir;
     if (this.#fontInspectorEnabled) {
       textDiv.dataset.fontName = style.fontSubstitutionLoadedName || fontName;
     }
     if (str) {
-      let scaleX = 1;
+      let inlineScale = 1;
       if (useGlyphSpacing) {
         if (fontHeight > 0) {
-          scaleX = baselineLength / fontHeight * advanceScale;
+          inlineScale = baselineLength / fontHeight * advanceScale;
         }
-      } else if (str.length > 1 || (str === " " ? advanceScale !== 1 : hasTextLayerFont || Math.max(baselineLength, fontHeight) > 1.5 * Math.min(baselineLength, fontHeight))) {
-        scaleX = this.#getWidthScale(str, fontFamily, fontSize, vertical ? geom.height : geom.width, hasTextLayerFont ? (geom.textLayerAdvance ?? 0) / advanceScale : 0);
+      } else if (nativeColumn || str.length > 1 || (str === " " ? advanceScale !== 1 : hasTextLayerFont || Math.max(baselineLength, fontHeight) > 1.5 * Math.min(baselineLength, fontHeight))) {
+        const axisScale = nativeColumn ? Math.hypot(c, d) : 1;
+        if (axisScale) {
+          const extent = vertical ? geom.height : geom.width;
+          inlineScale = this.#getWidthScale(str, fontFamily, fontSize, extent / axisScale, hasTextLayerFont ? (geom.textLayerAdvance ?? 0) / advanceScale : 0);
+        }
       }
-      if (a !== 1 || b !== 0 || c !== 0 || d !== 1 || scaleX !== 1 || fontSizeScale !== 1) {
-        const sx = scaleX / fontSizeScale;
-        divStyle.transform = `matrix(${a * sx},${b * sx},${c / fontSizeScale},${d / fontSizeScale},0,0)`;
+      if (a !== 1 || b !== 0 || c !== 0 || d !== 1 || inlineScale !== 1 || fontSizeScale !== 1) {
+        const inline = inlineScale / fontSizeScale;
+        const block = 1 / fontSizeScale;
+        const sx = nativeColumn ? block : inline;
+        const sy = nativeColumn ? inline : block;
+        divStyle.transform = `matrix(${a * sx},${b * sx},${c * sy},${d * sy},0,0)`;
       }
       this.#container.append(textDiv);
     }
@@ -18327,7 +18338,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "b46b47f";
+const build = "99b87c5";
 
 ;// ./src/display/editor/color_picker.js
 
