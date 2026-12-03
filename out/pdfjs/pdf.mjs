@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 99b87c5
+ * pdfjsBuild = 1ddb90f
  */
 
 ;// ./src/shared/util.js
@@ -2058,7 +2058,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "4322be57-cbb1-4482-b8ca-c208ae0e66a9";
+const INTERNAL_EVT = "3a0e5e79-3e7a-4b2d-a2ae-ffe6e524d8f6";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -15211,6 +15211,12 @@ class OptionalContentConfig {
   get hasInitialVisibility() {
     return this.#initialHash === null || this.getHash() === this.#initialHash;
   }
+  getPrintConfig() {
+    return OptionalContentConfig.fromSerializable({
+      ...this.serializable,
+      renderingIntent: RenderingIntentFlag.PRINT
+    });
+  }
   getOrder() {
     if (!this.#groups.size) {
       return null;
@@ -18338,7 +18344,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "99b87c5";
+const build = "1ddb90f";
 
 ;// ./src/display/editor/color_picker.js
 
