@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 1ddb90f
+ * pdfjsBuild = db3f07c
  */
 /******/ var __webpack_modules__ = ({
 
@@ -21796,11 +21796,21 @@ class PartialEvaluator {
         textExtraction.addFont(loadedName, font, getType3HeightScale() !== 1);
       }
     }
-    async function handleSetFont(fontName, fontRef) {
-      const translated = await self.loadFont(fontName, fontRef, resources, task, null, null, seenRefs);
-      textState.loadedName = translated.loadedName;
-      textState.font = translated.font;
-      textState.fontMatrix = translated.font.fontMatrix || util.FONT_IDENTITY_MATRIX;
+    function handleSetFont(fontName, fontRef, fontSize) {
+      textState.fontSize = fontSize;
+      const fontPromise = self.loadFont(fontName, fontRef, resources, task, null, null, seenRefs);
+      if (fontPromise === textState.fontPromise) {
+        return null;
+      }
+      return fontPromise.then(({
+        loadedName,
+        font
+      }) => {
+        textState.fontPromise = fontPromise;
+        textState.loadedName = loadedName;
+        textState.font = font;
+        textState.fontMatrix = font.fontMatrix || util.FONT_IDENTITY_MATRIX;
+      });
     }
     function resetTextMatrix() {
       textState.setTextMatrix(textState.textLineMatrix);
@@ -21940,15 +21950,12 @@ class PartialEvaluator {
         args = operation.args;
         switch (fn | 0) {
           case util.OPS.setFont:
-            const fontNameArg = args[0].name,
-              fontSizeArg = args[1];
-            if (textState.font && fontNameArg === textState.fontName && fontSizeArg === textState.fontSize) {
-              break;
+            const fontUpdate = handleSetFont(args[0].name, null, args[1]);
+            if (fontUpdate) {
+              next(fontUpdate);
+              return;
             }
-            textState.fontName = fontNameArg;
-            textState.fontSize = fontSizeArg;
-            next(handleSetFont(fontNameArg, null));
-            return;
+            break;
           case util.OPS.setTextRise:
             textState.textRise = args[0];
             break;
@@ -22136,9 +22143,7 @@ class PartialEvaluator {
                 return;
               }
               textRuns.flush();
-              textState.fontName = null;
-              textState.fontSize = gStateFont[1];
-              handleSetFont(null, gStateFont[0]).then(resolveGState, rejectGState);
+              handleSetFont(null, gStateFont[0], gStateFont[1]).then(resolveGState, rejectGState);
             }).catch(reason => {
               if (reason instanceof util.AbortException) {
                 return;
@@ -23292,7 +23297,7 @@ class StateManager {
 }
 class TextState {
   ctm = new Float32Array(core_utils.IDENTITY_MATRIX);
-  fontName = null;
+  fontPromise = null;
   fontSize = 0;
   loadedName = null;
   font = null;
