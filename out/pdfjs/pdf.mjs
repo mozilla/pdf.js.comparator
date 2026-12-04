@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 01c3a79
+ * pdfjsBuild = 4234a4e
  */
 
 ;// ./src/shared/util.js
@@ -29,7 +29,6 @@ const isNodeJS = typeof process === "object" && process + "" === "[object proces
 const BBOX_INIT = [Infinity, Infinity, -Infinity, -Infinity];
 const F32_BBOX_INIT = new Float32Array(BBOX_INIT);
 const FONT_IDENTITY_MATRIX = [0.001, 0, 0, 0.001, 0, 0];
-const TEXT_CONTENT_CHUNK_SIZE = 100;
 const DEFAULT_VERTICAL_ORIGIN_Y = 880;
 const DEFAULT_VERTICAL_ADVANCE = 1000;
 const LINE_FACTOR = 1.35;
@@ -1050,6 +1049,23 @@ function makePathFromDrawOPS(data) {
   }
   return path;
 }
+let yieldChannel = null;
+const yieldResolvers = [];
+function yieldToEventLoop() {
+  if (!yieldChannel) {
+    yieldChannel = new MessageChannel();
+    yieldChannel.port1.onmessage = () => {
+      yieldResolvers.shift()();
+    };
+  }
+  const {
+    promise,
+    resolve
+  } = createPromiseCapability();
+  yieldResolvers.push(resolve);
+  yieldChannel.port2.postMessage(null);
+  return promise;
+}
 
 ;// ./src/display/page_viewport.js
 
@@ -2058,7 +2074,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "f8a8be4d-3940-44fe-ae02-199dab64a238";
+const INTERNAL_EVT = "5fb24b03-e7c7-4a24-bd93-d1be38605620";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -9094,7 +9110,7 @@ class RadialAxialShadingPattern extends BaseShadingPattern {
     this._r1 = IR[7];
   }
   isOriginBased() {
-    return this._p0[0] === 0 && this._p0[1] === 0 && (!this.isRadial() || this._p1[0] === 0 && this._p1[1] === 0);
+    return this._p0[0] === 0 && this._p0[1] === 0 && this._p1[0] === 0 && this._p1[1] === 0;
   }
   isRadial() {
     return this._type === "radial";
@@ -9117,6 +9133,19 @@ class RadialAxialShadingPattern extends BaseShadingPattern {
       Util.applyTransform(secondPoint, transform);
     }
     if (this._type === "axial") {
+      if (transform) {
+        const [a, b, c, d] = transform;
+        const dx = this._p1[0] - this._p0[0];
+        const dy = this._p1[1] - this._p0[1];
+        const hx = d * dx - b * dy;
+        const hy = a * dy - c * dx;
+        const hh = hx * hx + hy * hy;
+        if (hh > 0) {
+          const s = (a * d - b * c) * (dx * dx + dy * dy) / hh;
+          secondPoint[0] = firstPoint[0] + s * hx;
+          secondPoint[1] = firstPoint[1] + s * hy;
+        }
+      }
       grad = ctx.createLinearGradient(firstPoint[0], firstPoint[1], secondPoint[0], secondPoint[1]);
     } else if (this._type === "radial") {
       let r0 = this._r0;
@@ -9185,21 +9214,20 @@ class RadialAxialShadingPattern extends BaseShadingPattern {
   getPattern(ctx, owner, inverse, pathType) {
     const transferMaps = owner.current.transferMapsFallback;
     if (pathType === PathType.STROKE || pathType === PathType.FILL) {
-      if (this.isOriginBased() && !transferMaps) {
+      if (!transferMaps && !this._bbox) {
         let transf = Util.transform(inverse, owner.baseTransform);
         if (this.matrix) {
           transf = Util.transform(transf, this.matrix);
         }
-        const precision = 1e-3;
-        const n1 = Math.hypot(transf[0], transf[1]);
-        const n2 = Math.hypot(transf[2], transf[3]);
-        const ps = (transf[0] * transf[2] + transf[1] * transf[3]) / (n1 * n2);
-        if (Math.abs(ps) < precision) {
-          if (this.isRadial()) {
-            if (Math.abs(n1 - n2) < precision) {
-              return this._createGradient(ctx, transf);
-            }
-          } else {
+        if (!this.isRadial()) {
+          return this._createGradient(ctx, transf);
+        }
+        if (this.isOriginBased()) {
+          const precision = 1e-3;
+          const n1 = Math.hypot(transf[0], transf[1]);
+          const n2 = Math.hypot(transf[2], transf[3]);
+          const ps = (transf[0] * transf[2] + transf[1] * transf[3]) / (n1 * n2);
+          if (Math.abs(ps) < precision && Math.abs(n1 - n2) < precision * Math.max(n1, n2)) {
             return this._createGradient(ctx, transf);
           }
         }
@@ -16037,7 +16065,10 @@ class RendererWorker {
 
 
 
+
 const MAX_TEXT_DIVS_TO_RENDER = 100000;
+const PROCESSING_TIME = 15;
+const PROCESSING_STEPS = 10;
 const DEFAULT_FONT_SIZE = 30;
 const SPACING_PROPERTIES = ["letterSpacing", "wordSpacing"];
 const TX = new Float32Array(6);
@@ -16150,7 +16181,7 @@ class TextLayer {
             this.#rootContainer.classList.add("textLayerFonts");
           }
         }
-        this.#processItems(value.items);
+        await this.#processItems(value.items);
       }
     } catch (reason) {
       this.#capability.reject(reason);
@@ -16226,11 +16257,23 @@ class TextLayer {
   get textContentItemsStr() {
     return this.#textContentItemsStr;
   }
-  #processItems(items) {
+  async #processItems(items) {
     if (this.#disableProcessItems) {
       return;
     }
+    let endTime = Date.now() + PROCESSING_TIME;
+    let steps = 0;
     for (const item of items) {
+      if (++steps > PROCESSING_STEPS) {
+        steps = 0;
+        if (Date.now() > endTime) {
+          await yieldToEventLoop();
+          if (!this.#reader) {
+            return;
+          }
+          endTime = Date.now() + PROCESSING_TIME;
+        }
+      }
       if (this.#textDivs.length > MAX_TEXT_DIVS_TO_RENDER) {
         warn("Ignoring additional textDivs for performance reasons.");
         this.#disableProcessItems = true;
@@ -17125,9 +17168,6 @@ class PDFPageProxy {
       pageIndex: this._pageIndex,
       enableMarkedContent: enableMarkedContent !== false,
       enableNormalization: enableNormalization !== false
-    }, {
-      highWaterMark: (/* inlined export .TEXT_CONTENT_CHUNK_SIZE */100),
-      size: textContent => textContent.items.length
     });
   }
   async getTextContent(params = {}) {
@@ -17151,7 +17191,9 @@ class PDFPageProxy {
       }
       textContent.lang ??= value.lang;
       Object.assign(textContent.styles, value.styles);
-      textContent.items.push(...value.items);
+      for (const item of value.items) {
+        textContent.items.push(item);
+      }
     }
     return textContent;
   }
@@ -18346,7 +18388,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "01c3a79";
+const build = "4234a4e";
 
 ;// ./src/display/editor/color_picker.js
 

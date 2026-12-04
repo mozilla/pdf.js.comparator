@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 01c3a79
+ * pdfjsBuild = 4234a4e
  */
 /******/ var __webpack_modules__ = ({
 
@@ -2136,9 +2136,7 @@ class Annotation {
     let firstPositionY = Infinity;
     let firstPosition = null;
     const sink = {
-      desiredSize: Math.Infinity,
-      ready: true,
-      enqueue(chunk, size) {
+      enqueue(chunk) {
         for (const item of chunk.items) {
           if (item.str === undefined) {
             continue;
@@ -20068,7 +20066,6 @@ const PatternType = {
   TILING: 1,
   SHADING: 2
 };
-const TEXT_CHUNK_BATCH_SIZE = 10;
 const NO_TEXT_RISE = Object.freeze([0, 0]);
 const deferred = Promise.resolve();
 const argIsDict = arg => arg instanceof primitives.Dict;
@@ -21908,23 +21905,19 @@ class PartialEvaluator {
         });
       }
     }
-    function enqueueChunk(batch = false) {
-      const length = textContent.items.length;
-      if (length === 0) {
+    function collectTextContent() {
+      if (textContent.items.length === 0) {
         return;
       }
-      if (batch && length < TEXT_CHUNK_BATCH_SIZE) {
-        return;
-      }
-      textExtraction.enqueue(textContent, length);
+      textExtraction.collect(textContent);
       textContent.items = [];
       textContent.styles = Object.create(null);
     }
     const timeSlotManager = new TimeSlotManager();
     return new Promise(function promiseBody(resolve, reject) {
       const next = function (promise) {
-        enqueueChunk(true);
-        Promise.all([promise, textExtraction.ready]).then(function () {
+        collectTextContent();
+        promise.then(function () {
           try {
             promiseBody(resolve, reject);
           } catch (ex) {
@@ -21933,6 +21926,7 @@ class PartialEvaluator {
         }, reject);
       };
       task.ensureNotTerminated();
+      textExtraction.ensureNotCancelled();
       timeSlotManager.reset();
       const operation = {};
       let stop,
@@ -22083,7 +22077,7 @@ class PartialEvaluator {
               }
               const localResources = dict.get("Resources");
               const xObjMarkedContentScope = Number.isInteger(dict.get("StructParents")) && dict.objId ? `_x${dict.objId}` : markedContentScope;
-              enqueueChunk();
+              collectTextContent();
               const {
                 chunkCount
               } = textExtraction;
@@ -22190,10 +22184,6 @@ class PartialEvaluator {
             }
             break;
         }
-        if (textContent.items.length >= textExtraction.desiredSize) {
-          stop = true;
-          break;
-        }
       }
       if (stop) {
         next(deferred);
@@ -22201,7 +22191,7 @@ class PartialEvaluator {
       }
       textRuns.flush();
       closePendingMarkedContentItems();
-      enqueueChunk();
+      collectTextContent();
       resolve();
     }).catch(reason => {
       if (reason instanceof util.AbortException) {
@@ -22211,7 +22201,7 @@ class PartialEvaluator {
         (0,util.warn)(`getTextContent - ignoring errors during "${task.name}" ` + `task: "${reason}".`);
         textRuns.flush();
         closePendingMarkedContentItems();
-        enqueueChunk();
+        collectTextContent();
         return;
       }
       throw reason;
@@ -53811,19 +53801,12 @@ class TextExtraction {
     this.#intersector = intersector;
     this.fonts = idFactory ? new TextLayerFonts(idFactory, debugFonts) : null;
   }
-  get ready() {
-    if (!this.fonts) {
-      return this.#sink?.ready ?? Promise.resolve();
+  ensureNotCancelled() {
+    if (this.#sink?.isCancelled) {
+      throw new util.AbortException("Text content stream cancelled.");
     }
-    return this.#sink.isCancelled ? Promise.reject(new util.AbortException("Text content stream cancelled.")) : Promise.resolve();
   }
-  get desiredSize() {
-    if (this.fonts) {
-      return Infinity;
-    }
-    return this.#sink ? this.#sink.desiredSize : (/* inlined export .TEXT_CONTENT_CHUNK_SIZE */100);
-  }
-  enqueue(chunk) {
+  collect(chunk) {
     this.chunkCount++;
     const {
       fonts
@@ -53896,7 +53879,7 @@ class TextExtraction {
     const {
       fonts
     } = this;
-    if (!fonts || this.#sink.isCancelled) {
+    if (!fonts || this.#sink.isCancelled || this.#chunks.length === 0) {
       return;
     }
     const metrics = new Map();
@@ -53904,27 +53887,26 @@ class TextExtraction {
     const getFontMetrics = font => metrics.getOrInsertComputed(font, computeMetrics);
     const getMetrics = name => getFontMetrics(this.#fonts.get(name));
     const items = [];
-    const chunkEnds = this.#chunks.map(chunk => {
+    const styles = Object.create(null);
+    for (const chunk of this.#chunks) {
       this.#layoutItems(chunk.items, getMetrics, items);
-      return items.length;
-    });
+      Object.assign(styles, chunk.styles);
+    }
     compactSpaces(items, getMetrics);
     const textLayerFonts = new Map();
     const build = font => fonts.build(font, getFontMetrics(font));
-    let start = 0;
-    for (let i = 0; i < this.#chunks.length; i++) {
-      const chunk = this.#chunks[i];
-      for (const name of Object.keys(chunk.styles)) {
-        const textLayerFont = textLayerFonts.getOrInsertComputed(this.#fonts.get(name), build);
-        if (textLayerFont) {
-          chunk.styles[name].textLayerFont = textLayerFont;
-        }
+    for (const name of Object.keys(styles)) {
+      const textLayerFont = textLayerFonts.getOrInsertComputed(this.#fonts.get(name), build);
+      if (textLayerFont) {
+        styles[name].textLayerFont = textLayerFont;
       }
-      const end = chunkEnds[i];
-      chunk.items = items.slice(start, end).filter(Boolean);
-      start = end;
-      this.#sink.enqueue(chunk, chunk.items.length);
     }
+    const content = {
+      items: items.filter(Boolean),
+      styles,
+      lang: this.#chunks[0].lang
+    };
+    this.#sink.enqueue(content, content.items.length);
   }
 }
 
@@ -66429,7 +66411,6 @@ const isNodeJS = typeof process === "object" && process + "" === "[object proces
 const BBOX_INIT = [Infinity, Infinity, -Infinity, -Infinity];
 const F32_BBOX_INIT = new Float32Array(BBOX_INIT);
 const FONT_IDENTITY_MATRIX = [0.001, 0, 0, 0.001, 0, 0];
-const TEXT_CONTENT_CHUNK_SIZE = 100;
 const DEFAULT_VERTICAL_ORIGIN_Y = 880;
 const DEFAULT_VERTICAL_ADVANCE = 1000;
 const LINE_FACTOR = 1.35;
