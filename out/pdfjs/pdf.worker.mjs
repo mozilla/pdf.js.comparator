@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 4234a4e
+ * pdfjsBuild = 9d95b37
  */
 /******/ var __webpack_modules__ = ({
 
@@ -52331,9 +52331,9 @@ function getAscentRatio({
   }
   return isValid(bboxRatio) ? bboxRatio : DEFAULT_ASCENT;
 }
-function addCount(samples, key, advance, count = 1) {
+function addCount(samples, key, advance) {
   const counts = samples.getOrInsertComputed(key, util.makeMap);
-  return counts.set(advance, (counts.get(advance) || 0) + count);
+  return counts.set(advance, (counts.get(advance) || 0) + 1);
 }
 function getMostFrequent(counts) {
   let best = NaN,
@@ -52346,16 +52346,16 @@ function getMostFrequent(counts) {
   }
   return best;
 }
-function addKerningSample(samples, key, advance, count = 1) {
+function addKerningSample(samples, key, advance) {
   if (samples.get(key) === null || !Number.isFinite(advance)) {
     return;
   }
-  const counts = addCount(samples, key, roundTextGap(advance), count);
+  const counts = addCount(samples, key, roundTextGap(advance));
   if (counts.size > MAX_KERNING_VALUES_PER_PAIR) {
     samples.set(key, null);
   }
 }
-function selectKerningPairs(samples, ligaturePairs) {
+function selectKerningPairs(samples) {
   const candidates = [];
   for (const [key, counts] of samples) {
     if (!counts) {
@@ -52363,7 +52363,7 @@ function selectKerningPairs(samples, ligaturePairs) {
     }
     const value = getMostFrequent(counts);
     const count = counts.get(value);
-    if (value && Math.abs(value) <= 1000 && (count >= 2 || value < 0 && value >= -MAX_SINGLE_KERNING || ligaturePairs?.has(key)) && count >= MIN_KERNING_SHARE * Math.sumPrecise(counts.values())) {
+    if (value && Math.abs(value) <= 1000 && (count >= 2 || value < 0 && value >= -MAX_SINGLE_KERNING) && count >= MIN_KERNING_SHARE * Math.sumPrecise(counts.values())) {
       candidates.push({
         key,
         value,
@@ -52421,36 +52421,6 @@ function getAdvances(stats) {
     advances.set(0x20, gaps[gaps.length >> 1]);
   }
   return advances;
-}
-function getKerning({
-  kerning,
-  ligatures
-}, advances) {
-  if (!ligatures.size) {
-    return selectKerningPairs(kerning);
-  }
-  const samples = new Map(kerning);
-  const ligaturePairs = new Set();
-  for (const [unicode, counts] of ligatures) {
-    const codePoints = getAdvanceCodePoints(unicode);
-    if (codePoints.some(bidi.isRtlCodePoint)) {
-      continue;
-    }
-    const width = codePoints.reduce((sum, codePoint) => sum + advances.get(codePoint), 0);
-    for (let i = 1; i < codePoints.length; i++) {
-      const key = getKerningKey(codePoints[i - 1], codePoints[i]);
-      const observed = kerning.get(key);
-      if (observed && samples.get(key) === observed) {
-        samples.set(key, new Map(observed));
-      }
-      ligaturePairs.add(key);
-      for (const [advance, frequency] of counts) {
-        const value = (advance - width) / (codePoints.length - 1);
-        addKerningSample(samples, key, value, frequency);
-      }
-    }
-  }
-  return selectKerningPairs(samples, ligaturePairs);
 }
 function createBoxGlyph(width, yMin, yMax) {
   const xMax = Math.min(width, 0x7fff);
@@ -52934,7 +52904,7 @@ class TextLayerFonts {
       }
     }
     advances.getOrInsert(0x20, Math.max(DEFAULT_SPACE_ADVANCE, advanceScale * 1000 / UNITS_PER_EM));
-    const kerning = getKerning(stats, advances);
+    const kerning = selectKerningPairs(stats.kerning);
     for (const [key, value] of advances) {
       const advance = quantizeAdvance(value, advanceScale);
       if (advance === 0 && value > 0) {
@@ -53258,10 +53228,12 @@ function inferSpaces({
       if (!fonts) {
         continue;
       }
-      if (!right.space) {
+      if (right.space) {
+        if (adjustedGap > 0) {
+          fonts.addSpaceGap(font, adjustedGap);
+        }
+      } else if (!left.ligature && !right.ligature) {
         fonts.addKerning(font, (unmirrored ? right : left).unicode, (unmirrored ? left : right).unicode, adjustedGap);
-      } else if (adjustedGap > 0) {
-        fonts.addSpaceGap(font, adjustedGap);
       }
     }
   }
