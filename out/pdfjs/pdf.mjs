@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = c17a5af
+ * pdfjsBuild = 01c3a79
  */
 
 ;// ./src/shared/util.js
@@ -2058,7 +2058,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "44b5a1c3-3bbd-493c-a02a-166ad1c6adf7";
+const INTERNAL_EVT = "f8a8be4d-3940-44fe-ae02-199dab64a238";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -16306,6 +16306,9 @@ class TextLayer {
     const fontSizeScale = TextLayer.#minFontSize;
     divStyle.fontSize = `${fontSize * fontSizeScale}px`;
     divStyle.fontFamily = fontFamily;
+    if (hasTextLayerFont && geom.textLayerLigature) {
+      divStyle.fontFeatureSettings = `"${geom.textLayerLigature}"`;
+    }
     if (useGlyphSpacing) {
       const spacingScale = fontSizeScale / (1000 * advanceScale);
       for (const property of SPACING_PROPERTIES) {
@@ -16520,7 +16523,6 @@ function getDocument(src = {}) {
   const iccUrl = getFactoryUrlProp(src.iccUrl);
   const standardFontDataUrl = getFactoryUrlProp(src.standardFontDataUrl);
   const wasmUrl = getFactoryUrlProp(src.wasmUrl);
-  const ignoreErrors = src.stopAtErrors !== true;
   const isOffscreenCanvasSupported = typeof src.isOffscreenCanvasSupported === "boolean" ? src.isOffscreenCanvasSupported : !isNodeJS;
   const isImageDecoderSupported = typeof src.isImageDecoderSupported === "boolean" ? src.isImageDecoderSupported : !isNodeJS;
   const canvasMaxAreaInBytes = Number.isInteger(src.canvasMaxAreaInBytes) ? src.canvasMaxAreaInBytes : -1;
@@ -16594,7 +16596,7 @@ function getDocument(src = {}) {
     enableXfa,
     evaluatorOptions: {
       disableFontFace,
-      ignoreErrors,
+      ignoreErrors: true,
       isOffscreenCanvasSupported,
       isImageDecoderSupported,
       canvasMaxAreaInBytes,
@@ -18344,7 +18346,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "c17a5af";
+const build = "01c3a79";
 
 ;// ./src/display/editor/color_picker.js
 
