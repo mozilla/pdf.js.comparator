@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 9d95b37
+ * pdfjsBuild = e0fd2fd
  */
 /******/ var __webpack_modules__ = ({
 
@@ -816,7 +816,7 @@ var core_stream = __webpack_require__(4106);
 // EXTERNAL MODULE: ./src/core/colorspace_utils.js + 1 modules
 var colorspace_utils = __webpack_require__(2056);
 // EXTERNAL MODULE: ./src/core/evaluator.js + 5 modules
-var evaluator = __webpack_require__(9285);
+var core_evaluator = __webpack_require__(9285);
 // EXTERNAL MODULE: ./src/core/image_utils.js
 var image_utils = __webpack_require__(4907);
 // EXTERNAL MODULE: ./src/core/function.js
@@ -833,7 +833,7 @@ var string_utils = __webpack_require__(5389);
 
 
 
-class DefaultAppearanceEvaluator extends evaluator.EvaluatorPreprocessor {
+class DefaultAppearanceEvaluator extends core_evaluator.EvaluatorPreprocessor {
   constructor(str, xref) {
     super(new core_stream.StringStream(str));
     this.xref = xref;
@@ -894,7 +894,7 @@ class DefaultAppearanceEvaluator extends evaluator.EvaluatorPreprocessor {
 function parseDefaultAppearance(str, xref) {
   return new DefaultAppearanceEvaluator(str, xref).parse();
 }
-class AppearanceStreamEvaluator extends evaluator.EvaluatorPreprocessor {
+class AppearanceStreamEvaluator extends core_evaluator.EvaluatorPreprocessor {
   constructor(stream, xref, globalColorSpaceCache) {
     let bytes;
     try {
@@ -1291,6 +1291,8 @@ var bidi = __webpack_require__(3362);
 var catalog = __webpack_require__(6484);
 // EXTERNAL MODULE: ./src/core/editor/pdf_images.js
 var pdf_images = __webpack_require__(3571);
+// EXTERNAL MODULE: ./src/core/fonts.js + 8 modules
+var fonts = __webpack_require__(837);
 // EXTERNAL MODULE: ./src/core/file_spec.js
 var file_spec = __webpack_require__(3944);
 // EXTERNAL MODULE: ./src/core/metrics.js
@@ -1310,6 +1312,8 @@ var evaluator_utils = __webpack_require__(5275);
 // EXTERNAL MODULE: ./src/core/encodings.js
 var encodings = /*#__PURE__*/__webpack_require__(8294);
 ;// ./src/core/annotation.js
+
+
 
 
 
@@ -1518,36 +1522,34 @@ class AnnotationFactory {
     }
     return imagePromises;
   }
-  static getPrintData(annotation) {
+  static getPrintData(annotation, sourceXref) {
     throw new Error("Not implemented: getPrintData");
   }
   static async saveNewAnnotations(evaluator, xref, task, annotations, imagePromises, changes) {
-    let baseFontRef;
     const promises = [];
     const {
       isOffscreenCanvasSupported
     } = evaluator.options;
+    let fontRef = null;
+    const getFontRef = font => {
+      if (!fontRef) {
+        fontRef = xref.getNewTemporaryRef();
+        changes.put(fontRef, {
+          data: font
+        });
+      }
+      return fontRef;
+    };
     for (const annotation of annotations) {
       if (annotation.deleted) {
         continue;
       }
       switch (annotation.annotationType) {
         case util.AnnotationEditorType.FREETEXT:
-          if (!annotation.appearanceRef && !baseFontRef) {
-            const baseFont = new primitives.Dict(xref);
-            baseFont.setIfName("BaseFont", "Helvetica");
-            baseFont.setIfName("Type", "Font");
-            baseFont.setIfName("Subtype", "Type1");
-            baseFont.setIfName("Encoding", "WinAnsiEncoding");
-            baseFontRef = xref.getNewTemporaryRef();
-            changes.put(baseFontRef, {
-              data: baseFont
-            });
-          }
           promises.push(FreeTextAnnotation.createNewAnnotation(xref, annotation, changes, {
             evaluator,
             task,
-            baseFontRef
+            getFontRef
           }));
           break;
         case util.AnnotationEditorType.HIGHLIGHT:
@@ -1714,6 +1716,15 @@ function writeLineToCurveToAppearance(data, buffer, maybeClose = false) {
     buffer.push(`${(0,core_utils.numberToString)(data[4])} ${(0,core_utils.numberToString)(data[5])} l`);
   }
 }
+function getNormalAppearance(dict) {
+  const appearanceStates = dict.get("AP");
+  let normal = appearanceStates instanceof primitives.Dict && appearanceStates.get("N");
+  if (normal instanceof primitives.Dict) {
+    const state = dict.get("AS");
+    normal = state instanceof primitives.Name && normal.get(state.name);
+  }
+  return normal instanceof base_stream.BaseStream ? normal : null;
+}
 class Annotation {
   #cmyk;
   static _hasDefaultAppearance = false;
@@ -1765,7 +1776,7 @@ class Annotation {
     this.setRectangle(dict.getArray("Rect"));
     this.setColor(dict.getArray("C"));
     this.setBorderStyle(dict);
-    this.setAppearance(dict);
+    this.appearance = getNormalAppearance(dict);
     this.#setOptionalContent(xref, dict);
     const MK = dict.get("MK");
     this.setBorderAndBackgroundColors(MK);
@@ -2025,28 +2036,6 @@ class Annotation {
       this._noBorderEntries = true;
     }
   }
-  setAppearance(dict) {
-    const appearanceStates = dict.get("AP");
-    if (!(appearanceStates instanceof primitives.Dict)) {
-      return;
-    }
-    const normalAppearanceState = appearanceStates.get("N");
-    if (normalAppearanceState instanceof base_stream.BaseStream) {
-      this.appearance = normalAppearanceState;
-      return;
-    }
-    if (!(normalAppearanceState instanceof primitives.Dict)) {
-      return;
-    }
-    const as = dict.get("AS");
-    if (!(as instanceof primitives.Name)) {
-      return;
-    }
-    const appearance = normalAppearanceState.get(as.name);
-    if (appearance instanceof base_stream.BaseStream) {
-      this.appearance = appearance;
-    }
-  }
   #setOptionalContent(xref, dict) {
     if (dict.has("OC")) {
       try {
@@ -2098,11 +2087,14 @@ class Annotation {
       opList.addOp(util.OPS.beginMarkedContentProps, ["OC", optionalContent]);
     }
     opList.addOp(util.OPS.beginAnnotation, [id, rect, transform, matrix, isUsingOwnCanvas]);
+    const initialState = new core_evaluator.EvalState();
+    initialState.ctm = util.Util.transform(transform, matrix);
     await evaluator.getOperatorList({
       stream: appearance,
       task,
       resources,
       operatorList: opList,
+      initialState,
       fallbackFontDict: this._fallbackFontDict
     });
     opList.addOp(util.OPS.endAnnotation, []);
@@ -4194,6 +4186,7 @@ class PopupAnnotation extends Annotation {
 }
 class FreeTextAnnotation extends MarkupAnnotation {
   static _hasDefaultAppearance = true;
+  static #helveticaFonts = new WeakMap();
   constructor(params) {
     super(params);
     this.data.hasOwnCanvas = this.data.noRotate;
@@ -4244,6 +4237,7 @@ class FreeTextAnnotation extends MarkupAnnotation {
     ap
   }) {
     const {
+      appearanceChanged,
       color,
       date,
       fontSize,
@@ -4272,24 +4266,30 @@ class FreeTextAnnotation extends MarkupAnnotation {
       const n = new primitives.Dict(xref);
       freetext.set("AP", n);
       n.set("N", apRef || ap);
+    } else if (oldAnnotation && appearanceChanged) {
+      freetext.delete("AP");
     }
     return freetext;
   }
-  static getPrintData({
-    color,
-    fontSize,
-    rect,
-    rotation,
-    value
-  }) {
-    throw new Error("Not implemented: getPrintData");
+  static #canReuseAppearance({
+    appearanceChanged,
+    id,
+    oldAnnotation
+  }, xref) {
+    if (appearanceChanged !== false) {
+      return false;
+    }
+    try {
+      const dict = oldAnnotation ?? xref.fetchIfRef(primitives.Ref.fromString(id));
+      return dict instanceof primitives.Dict && !!getNormalAppearance(dict);
+    } catch (reason) {
+      if (reason instanceof core_utils.MissingDataException) {
+        throw reason;
+      }
+      return false;
+    }
   }
-  static async createNewAppearanceStream(annotation, xref, params) {
-    const {
-      baseFontRef,
-      evaluator,
-      task
-    } = params;
+  static getPrintData(annotation, xref) {
     const {
       color,
       fontSize,
@@ -4297,26 +4297,59 @@ class FreeTextAnnotation extends MarkupAnnotation {
       rotation,
       value
     } = annotation;
-    if (!color) {
+    if (!color || !value || this.#canReuseAppearance(annotation, xref)) {
       return null;
     }
-    const resources = new primitives.Dict(xref);
-    const font = new primitives.Dict(xref);
-    if (baseFontRef) {
-      font.set("Helv", baseFontRef);
-    } else {
-      const baseFont = new primitives.Dict(xref);
-      baseFont.setIfName("BaseFont", "Helvetica");
-      baseFont.setIfName("Type", "Font");
-      baseFont.setIfName("Subtype", "Type1");
-      baseFont.setIfName("Encoding", "WinAnsiEncoding");
-      font.set("Helv", baseFont);
+    const width = rect[2] - rect[0];
+    const height = rect[3] - rect[1];
+    const isSideways = rotation === 90 || rotation === 270;
+    return {
+      matrix: rotation ? (0,core_utils.getRotationMatrix)(rotation, width, height) : null,
+      data: {
+        width: isSideways ? height : width,
+        height: isSideways ? width : height,
+        text: value,
+        color: util.Util.makeHexColor(...color),
+        fontSize,
+        verticalAlign: "top"
+      }
+    };
+  }
+  static #getHelveticaFontDict({
+    fontCache
+  }) {
+    return this.#helveticaFonts.getOrInsertComputed(fontCache, () => {
+      const font = new primitives.Dict();
+      font.setIfName("BaseFont", "Helvetica");
+      font.setIfName("Type", "Font");
+      font.setIfName("Subtype", "Type1");
+      font.setIfName("Encoding", "WinAnsiEncoding");
+      return font;
+    });
+  }
+  static async createNewAppearanceStream(annotation, xref, {
+    evaluator,
+    getFontRef,
+    task
+  }) {
+    const {
+      appearanceRef,
+      color,
+      fontSize,
+      rect,
+      rotation,
+      value
+    } = annotation;
+    if (!color || appearanceRef || this.#canReuseAppearance(annotation, xref)) {
+      return null;
     }
-    resources.set("Font", font);
-    const helv = await WidgetAnnotation._getFontData(evaluator, task, {
-      fontName: "Helv",
-      fontSize
-    }, resources);
+    const fontDict = this.#getHelveticaFontDict(evaluator);
+    const {
+      font: helv
+    } = await evaluator.loadFont("Helv", fontDict, primitives.Dict.empty, task);
+    if (helv instanceof fonts.ErrorFont) {
+      return null;
+    }
     const [x1, y1, x2, y2] = rect;
     let w = x2 - x1;
     let h = y2 - y1;
@@ -4383,6 +4416,10 @@ class FreeTextAnnotation extends MarkupAnnotation {
     }
     buffer.push("ET", "Q");
     const appearance = buffer.join("\n");
+    const font = new primitives.Dict(xref);
+    font.set("Helv", getFontRef?.(fontDict) ?? fontDict);
+    const resources = new primitives.Dict(xref);
+    resources.set("Font", font);
     const appearanceStreamDict = new primitives.Dict(xref);
     appearanceStreamDict.set("FormType", 1);
     appearanceStreamDict.setIfName("Subtype", "Form");
@@ -14357,6 +14394,7 @@ class Page {
     task,
     enableMarkedContent,
     enableNormalization,
+    includeTextLayerFonts = false,
     sink,
     intersector = null
   }) {
@@ -14367,7 +14405,8 @@ class Page {
     const resources = await this.#getMergedResources(contentStream.dict, core_utils.RESOURCES_KEYS_TEXT_CONTENT);
     const partialEvaluator = this._createPartialEvaluator(handler);
     const textExtraction = new text_extraction.TextExtraction(sink, {
-      idFactory: intersector ? null : this._localIdFactory,
+      idFactory: includeTextLayerFonts ? this._localIdFactory : null,
+      buffered: true,
       debugFonts: this.evaluatorOptions.debugTextLayerFonts,
       intersector
     });
@@ -15566,8 +15605,8 @@ class PageData {
     this.page = page;
     this.documentData = documentData;
     this.annotations = null;
+    this.newAnnotations = null;
     this.pointingNamedDestinations = null;
-    this.copyLevel = 0;
     documentData.pagesMap.put(page.ref, this);
   }
 }
@@ -15610,6 +15649,13 @@ class XRefWrapper {
   getNewTemporaryRef() {
     return this._getNewRef();
   }
+  applyChanges(changes) {
+    for (const [ref, {
+      data
+    }] of changes.items()) {
+      this.entries[ref.num] = data;
+    }
+  }
   countUpdatesAfter(offset) {
     return null;
   }
@@ -15632,7 +15678,6 @@ class XRefWrapper {
 class PDFEditor {
   isSingleFile = false;
   #newAnnotationsParams = null;
-  #primaryDocument = null;
   #primaryRefMappings = [];
   #resourceStreamCache = new Map();
   currentDocument = null;
@@ -16195,8 +16240,7 @@ class PDFEditor {
       return result;
     });
   }
-  async extractPages(pageInfos, annotationStorage, primaryDocument, handler, task) {
-    this.#primaryDocument = primaryDocument;
+  async extractPages(pageInfos, annotationStorage, primaryDocument, handler, task, generateAppearances = null) {
     pageInfos = this.#resolveInsertAfterIndices(pageInfos);
     const promises = [];
     let newIndex = 0;
@@ -16210,11 +16254,11 @@ class PDFEditor {
       this.oldPages[newPageIndex] = null;
     };
     const allDocumentData = [];
-    if (annotationStorage) {
+    const newAnnotationsByPage = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getNewAnnotationsMap)(annotationStorage);
+    if (newAnnotationsByPage) {
       this.#newAnnotationsParams = {
         handler,
         task,
-        newAnnotationsByPage: (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getNewAnnotationsMap)(annotationStorage),
         imagesPromises: _annotation_js__WEBPACK_IMPORTED_MODULE_6__.AnnotationFactory.generateImages(annotationStorage.values(), this.xrefWrapper, true)
       };
     }
@@ -16301,16 +16345,33 @@ class PDFEditor {
       }
       if (pageData) {
         const {
-          page
+          page,
+          documentData: {
+            document
+          }
         } = pageData;
-        const copyLevel = copyCounts.get(page) ?? 0;
-        copyCounts.set(page, copyLevel + 1);
-        pageData.copyLevel = copyLevel;
-        documents.add(pageData.documentData.document);
+        documents.add(document);
+        if (newAnnotationsByPage && document === primaryDocument) {
+          const copyLevel = copyCounts.get(page) ?? 0;
+          copyCounts.set(page, copyLevel + 1);
+          pageData.newAnnotations = newAnnotationsByPage.get(page.pageIndex)?.filter(({
+            copyLevel: level
+          }) => (level ?? 0) === copyLevel);
+        }
       }
     }
     this.isSingleFile = documents.size === 1;
     promises.length = 0;
+    if (generateAppearances && newAnnotationsByPage) {
+      const annotations = this.oldPages.flatMap(pageData => pageData?.newAnnotations ?? []);
+      let nextRef = this.newRefCount;
+      const xref = new XRefWrapper(this.xref, () => _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Ref.get(nextRef++, 0));
+      const changes = await generateAppearances(annotations, xref);
+      if (changes) {
+        this.newRefCount = nextRef;
+        this.xrefWrapper.applyChanges(changes);
+      }
+    }
     this.#collectValidDestinations(allDocumentData);
     this.#collectOutlineDestinations(allDocumentData);
     this.#collectPageLabels();
@@ -17377,7 +17438,7 @@ class PDFEditor {
       documentData,
       annotations,
       pointingNamedDestinations,
-      copyLevel
+      newAnnotations
     } = this.oldPages[pageIndex];
     this.currentDocument = documentData;
     const {
@@ -17419,9 +17480,6 @@ class PDFEditor {
       pageDict.set("UserUnit", userUnit);
     }
     pageDict.setIfDict("Resources", await this.#collectDependencies(resources, true, xref));
-    const newAnnotations = documentData.document === this.#primaryDocument ? this.#newAnnotationsParams?.newAnnotationsByPage?.get(page.pageIndex)?.filter(({
-      copyLevel: level
-    }) => (level ?? 0) === copyLevel) : null;
     const deletedAnnotations = new _primitives_js__WEBPACK_IMPORTED_MODULE_1__.RefSet();
     for (const {
       id,
@@ -17479,11 +17537,7 @@ class PDFEditor {
       } = this.#newAnnotationsParams;
       const changes = new _primitives_js__WEBPACK_IMPORTED_MODULE_1__.RefMap();
       const newData = await _annotation_js__WEBPACK_IMPORTED_MODULE_6__.AnnotationFactory.saveNewAnnotations(page._createPartialEvaluator(handler), this.xrefWrapper, task, newAnnotations, imagesPromises, changes);
-      for (const [ref, {
-        data
-      }] of changes.items()) {
-        this.xref[ref.num] = data;
-      }
+      this.xrefWrapper.applyChanges(changes);
       newAnnots ||= [];
       for (const {
         ref
@@ -18327,6 +18381,7 @@ function getEncoding(encodingName) {
 
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
+  EvalState: () => (/* binding */ EvalState),
   EvaluatorPreprocessor: () => (/* binding */ EvaluatorPreprocessor),
   PartialEvaluator: () => (/* binding */ PartialEvaluator)
 });
@@ -20605,7 +20660,7 @@ class PartialEvaluator {
       }
     }
   }
-  async #createTransferMap(fn) {
+  async _createTransferMap(fn) {
     const transferFn = await this._pdfFunctionFactory.create(fn),
       tmp = new Float32Array(1);
     return Uint8Array.from({
@@ -20624,7 +20679,7 @@ class PartialEvaluator {
     };
     const transferObj = smask.get("TR");
     if ((0,core_function.isPDFFunction)(transferObj)) {
-      smaskOptions.transferMap = await this.#createTransferMap(transferObj);
+      smaskOptions.transferMap = await this._createTransferMap(transferObj);
     }
     return this.buildFormXObject(resources, smaskContent, smaskOptions, operatorList, task, stateManager.state.clone({
       newPath: true
@@ -20651,7 +20706,7 @@ class PartialEvaluator {
       } else if (!(0,core_function.isPDFFunction)(transferObj)) {
         return null;
       }
-      transferMaps.push(await this.#createTransferMap(transferObj));
+      transferMaps.push(await this._createTransferMap(transferObj));
       numEffectfulFns++;
     }
     if (!(numFns === 1 || numFns === 4)) {
@@ -23171,8 +23226,8 @@ class TranslatedFont {
         for (const dependency of operatorList.dependencies) {
           type3Dependencies.add(dependency);
         }
-      } catch {
-        ;(0,util.warn)(`Type3 font resource "${key}" is not available.`);
+      } catch (ex) {
+        ;(0,util.warn)(`Type3 font resource "${key}" is not available: "${ex}".`);
         charProcOperatorList.set(key, new operator_list.OperatorList().getIR());
       }
     }
@@ -53759,18 +53814,21 @@ function compactSpaces(items, getMetrics) {
   }
 }
 class TextExtraction {
-  #chunks = [];
+  #buffered;
+  #content = null;
   #fonts = new Map();
   #intersector;
   #sink;
   chunkCount = 0;
   constructor(sink, {
     idFactory = null,
+    buffered = false,
     debugFonts = false,
     intersector = null
   } = {}) {
     this.#sink = sink;
     this.#intersector = intersector;
+    this.#buffered = buffered || !!idFactory;
     this.fonts = idFactory ? new TextLayerFonts(idFactory, debugFonts) : null;
   }
   ensureNotCancelled() {
@@ -53785,7 +53843,9 @@ class TextExtraction {
     } = this;
     const intersector = this.#intersector;
     const {
-      items
+      items,
+      styles,
+      lang
     } = chunk;
     for (let i = 0, ii = items.length; i < ii; i++) {
       const run = items[i];
@@ -53807,19 +53867,27 @@ class TextExtraction {
     if (intersector) {
       return;
     }
-    if (fonts) {
-      this.#chunks.push({
-        ...chunk
-      });
+    const collected = fonts ? items : this.#layoutItems(items);
+    if (!this.#buffered) {
+      this.#sink?.enqueue({
+        items: collected,
+        styles,
+        lang
+      }, collected.length);
       return;
     }
-    const laidOut = this.#layoutItems(items, null);
-    this.#sink?.enqueue({
-      ...chunk,
-      items: laidOut
-    }, laidOut.length);
+    const content = this.#content ??= {
+      items: [],
+      styles: Object.create(null),
+      lang
+    };
+    for (const item of collected) {
+      content.items.push(item);
+    }
+    Object.assign(content.styles, styles);
   }
-  #layoutItems(items, getMetrics, result = []) {
+  #layoutItems(items, getMetrics) {
+    const result = [];
     for (const entry of items) {
       const {
         run
@@ -53848,22 +53916,25 @@ class TextExtraction {
     }
   }
   send() {
+    const content = this.#content;
+    if (!content || this.#sink.isCancelled) {
+      return;
+    }
+    this.#content = null;
+    if (this.fonts) {
+      content.items = this.#fitItems(content.items, content.styles);
+    }
+    this.#sink.enqueue(content, content.items.length);
+  }
+  #fitItems(entries, styles) {
     const {
       fonts
     } = this;
-    if (!fonts || this.#sink.isCancelled || this.#chunks.length === 0) {
-      return;
-    }
     const metrics = new Map();
     const computeMetrics = font => fonts.getMetrics(font);
     const getFontMetrics = font => metrics.getOrInsertComputed(font, computeMetrics);
     const getMetrics = name => getFontMetrics(this.#fonts.get(name));
-    const items = [];
-    const styles = Object.create(null);
-    for (const chunk of this.#chunks) {
-      this.#layoutItems(chunk.items, getMetrics, items);
-      Object.assign(styles, chunk.styles);
-    }
+    const items = this.#layoutItems(entries, getMetrics);
     compactSpaces(items, getMetrics);
     const textLayerFonts = new Map();
     const build = font => fonts.build(font, getFontMetrics(font));
@@ -53873,12 +53944,7 @@ class TextExtraction {
         styles[name].textLayerFont = textLayerFont;
       }
     }
-    const content = {
-      items: items.filter(Boolean),
-      styles,
-      lang: this.#chunks[0].lang
-    };
-    this.#sink.enqueue(content, content.items.length);
+    return items.filter(Boolean);
   }
 }
 
@@ -69182,6 +69248,7 @@ class WorkerMessageHandler {
     handler.on("ExtractPages", async function ({
       pageInfos,
       annotationStorage,
+      printToPDFId,
       flatten,
       intent
     }) {
@@ -69263,7 +69330,8 @@ class WorkerMessageHandler {
         const pdfEditor = new PDFEditor();
         task = new WorkerTask(`ExtractPages: ${pageInfos.length} page(s)`);
         startWorkerTask(task);
-        const data = await pdfEditor.extractPages(pageInfos, annotationStorage, pdfManager.pdfDocument, handler, task);
+        const generateAnnotationAppearances = null;
+        const data = await pdfEditor.extractPages(pageInfos, annotationStorage, pdfManager.pdfDocument, handler, task, generateAnnotationAppearances);
         if (!data || !flatten) {
           return data;
         }
@@ -69316,7 +69384,6 @@ class WorkerMessageHandler {
           isPureXfa: false,
           numPages: await manager.ensureDoc("numPages"),
           annotationStorage,
-          supportsPrintToPDF: false,
           filename: null,
           flatten,
           intent
@@ -69399,7 +69466,7 @@ class WorkerMessageHandler {
       isPureXfa,
       numPages,
       annotationStorage,
-      supportsPrintToPDF,
+      printToPDFId,
       filename,
       flatten,
       intent
@@ -69408,10 +69475,11 @@ class WorkerMessageHandler {
         flatten = false;
       }
       const globalPromises = [manager.requestLoadedStream(), manager.ensureCatalog("acroForm"), manager.ensureCatalog("acroFormRef"), manager.ensureDoc("startXRef"), manager.ensureDoc("xref"), manager.ensureCatalog("structTreeRoot")];
-      const changes = new primitives.RefMap();
       const promises = [];
       const newAnnotationsByPage = !isPureXfa ? (0,core_utils.getNewAnnotationsMap)(annotationStorage) : null;
       const [stream, acroForm, acroFormRef, startXRef, xref, _structTreeRoot] = await Promise.all(globalPromises);
+      let changes;
+      changes ||= new primitives.RefMap();
       const catalogRef = xref.trailer.getRaw("Root") || null;
       let structTreeRoot;
       if (newAnnotationsByPage) {

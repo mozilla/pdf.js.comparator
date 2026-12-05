@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 9d95b37
+ * pdfjsBuild = e0fd2fd
  */
 
 ;// ./src/shared/util.js
@@ -2074,7 +2074,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "21a2b7d8-0c48-4223-a381-55f3fae5596c";
+const INTERNAL_EVT = "c12cc9ce-fd8f-4b64-a67b-a81ccf7037e5";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -5507,6 +5507,13 @@ class AnnotationEditor {
   _onTranslated() {}
   get _hasBeenMoved() {
     return !!this.#initialRect && (this.#initialRect[0] !== this.x || this.#initialRect[1] !== this.y);
+  }
+  _getTranslatedRect([x1, y1, x2, y2]) {
+    const [initialX, initialY] = this.#initialRect ?? [this.x, this.y];
+    const [pageWidth, pageHeight] = this.pageDimensions;
+    const dx = (this.x - initialX) * pageWidth;
+    const dy = (initialY - this.y) * pageHeight;
+    return [x1 + dx, y1 + dy, x2 + dx, y2 + dy];
   }
   get _hasBeenResized() {
     return !!this.#initialRect && (this.#initialRect[2] !== this.width || this.#initialRect[3] !== this.height);
@@ -17161,13 +17168,15 @@ class PDFPageProxy {
   }
   streamTextContent({
     enableMarkedContent,
-    enableNormalization
+    enableNormalization,
+    includeTextLayerFonts
   } = {}) {
     return this._transport.messageHandler.sendWithStream("GetTextContent", {
       pageId: this.#pagesMapper.getPageId(this._pageIndex + 1) - 1,
       pageIndex: this._pageIndex,
       enableMarkedContent: enableMarkedContent !== false,
-      enableNormalization: enableNormalization !== false
+      enableNormalization: enableNormalization !== false,
+      includeTextLayerFonts: includeTextLayerFonts === true
     });
   }
   async getTextContent(params = {}) {
@@ -17554,7 +17563,8 @@ class WorkerTransport {
   #pagePromises = new Map();
   #pageRefCache = new Map();
   #passwordCapability = null;
-  #printToPDF = null;
+  #printToPDFCallbacks = new Map();
+  #printToPDFId = 0;
   constructor(messageHandler, loadingTask, networkStream, params, factory, pagesMapper) {
     this.messageHandler = messageHandler;
     this.loadingTask = loadingTask;
@@ -17875,6 +17885,12 @@ class WorkerTransport {
   getData() {
     return this.messageHandler.sendWithPromise("GetData", null);
   }
+  #sendSaveRequest(action, data, transfer, printToPDF) {
+    return this.messageHandler.sendWithPromise(action, data, transfer).finally(() => {
+      this.#printToPDFCallbacks.delete(data.printToPDFId);
+      this.annotationStorage.resetModified();
+    });
+  }
   saveDocument({
     printToPDF = null,
     flatten = false,
@@ -17887,20 +17903,17 @@ class WorkerTransport {
       map,
       transfer
     } = this.annotationStorage.serializable;
-    return this.messageHandler.sendWithPromise("SaveDocument", {
+    return this.#sendSaveRequest("SaveDocument", {
       isPureXfa: !!this._htmlForXfa,
       numPages: this._numPages,
       annotationStorage: map,
-      supportsPrintToPDF: this.#printToPDF !== null,
       filename: this.#fullReader?.filename ?? null,
       flatten,
       intent: this.#getFlattenIntent(intent)
-    }, transfer).finally(() => {
-      this.#printToPDF = null;
-      this.annotationStorage.resetModified();
-    });
+    }, transfer, printToPDF);
   }
   extractPages(pageInfos, copyLevels = null, {
+    printToPDF = null,
     flatten = false,
     intent = "print"
   } = {}) {
@@ -17953,9 +17966,7 @@ class WorkerTransport {
       }
       params.annotationStorage = map;
     }
-    return this.messageHandler.sendWithPromise("ExtractPages", params, transfer).finally(() => {
-      this.annotationStorage.resetModified();
-    });
+    return this.#sendSaveRequest("ExtractPages", params, transfer, printToPDF);
   }
   getPage(pageNumber) {
     if (!Number.isInteger(pageNumber) || pageNumber <= 0 || pageNumber > this.pagesMapper.pagesNumber) {
@@ -18388,7 +18399,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "9d95b37";
+const build = "e0fd2fd";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -22981,8 +22992,8 @@ class FreeTextEditor extends AnnotationEditor {
       this.editorDiv.append(div);
     }
   }
-  #serializeContent() {
-    return this.#content.replaceAll("\xa0", " ");
+  static #serializeContent(content) {
+    return content.replaceAll("\xa0", " ");
   }
   static #deserializeContent(content) {
     return content.replaceAll(" ", "\xa0");
@@ -23027,7 +23038,7 @@ class FreeTextEditor extends AnnotationEditor {
         annotationType: AnnotationEditorType.FREETEXT,
         color: Array.from(fontColor),
         fontSize,
-        value: textContent.join("\n"),
+        value: FreeTextEditor.#serializeContent(textContent.join("\n")),
         position: textPosition,
         pageIndex: pageNumber - 1,
         rect: rect.slice(0),
@@ -23063,27 +23074,31 @@ class FreeTextEditor extends AnnotationEditor {
     const serialized = Object.assign(super.serialize(isForCopying), {
       color,
       fontSize: this.#fontSize,
-      value: this.#serializeContent()
+      value: FreeTextEditor.#serializeContent(this.#content)
     });
+    if (!isForCopying && this.annotationElementId) {
+      const {
+        value,
+        fontSize,
+        color: initialColor,
+        pageIndex,
+        rect
+      } = this._initialData;
+      serialized.appearanceChanged = serialized.value !== value || serialized.fontSize !== fontSize || color.some((c, i) => c !== initialColor[i]);
+      if (!serialized.appearanceChanged) {
+        if (!this.hasEditedComment && !this._hasBeenMoved && serialized.pageIndex === pageIndex) {
+          return null;
+        }
+        serialized.rect = this._getTranslatedRect(rect);
+      }
+    }
     this.addComment(serialized);
     if (isForCopying) {
       serialized.isCopy = true;
-      return serialized;
+    } else {
+      serialized.id = this.annotationElementId;
     }
-    if (this.annotationElementId && !this.#hasElementChanged(serialized)) {
-      return null;
-    }
-    serialized.id = this.annotationElementId;
     return serialized;
-  }
-  #hasElementChanged(serialized) {
-    const {
-      value,
-      fontSize,
-      color,
-      pageIndex
-    } = this._initialData;
-    return this.hasEditedComment || this._hasBeenMoved || serialized.value !== value || serialized.fontSize !== fontSize || serialized.color.some((c, i) => c !== color[i]) || serialized.pageIndex !== pageIndex;
   }
   renderAnnotationElement(annotation) {
     const content = super.renderAnnotationElement(annotation);
