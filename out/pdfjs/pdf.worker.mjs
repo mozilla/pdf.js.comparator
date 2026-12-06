@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = e0fd2fd
+ * pdfjsBuild = 6e0c4dd
  */
 /******/ var __webpack_modules__ = ({
 
@@ -5521,7 +5521,9 @@ class BaseStream {
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
   bidi: () => (/* binding */ bidi),
+  getLogicalDirection: () => (/* binding */ getLogicalDirection),
   getMirroredChar: () => (/* binding */ getMirroredChar),
+  getVisualPositions: () => (/* binding */ getVisualPositions),
   isRtlCodePoint: () => (/* binding */ isRtlCodePoint),
   isStrongLtrCodePoint: () => (/* binding */ isStrongLtrCodePoint)
 });
@@ -5674,7 +5676,7 @@ function createBidiText(str, isLTR, vertical = false) {
 const chars = [];
 const types = [];
 const glyphTexts = [];
-function bidi(text, startLevel = -1, vertical = false, onMirror = null) {
+function bidi(text, startLevel = -1, vertical = false, onMirror = null, returnPositions = false) {
   let isLTR = true;
   const glyphs = Array.isArray(text) ? text : null;
   let str = text;
@@ -5688,7 +5690,7 @@ function bidi(text, startLevel = -1, vertical = false, onMirror = null) {
   }
   const strLength = str.length;
   if (strLength === 0 || vertical) {
-    return createBidiText(str, isLTR, vertical);
+    return returnPositions ? null : createBidiText(str, isLTR, vertical);
   }
   chars.length = strLength;
   types.length = strLength;
@@ -5716,7 +5718,7 @@ function bidi(text, startLevel = -1, vertical = false, onMirror = null) {
   }
   if (numBidi === 0) {
     isLTR = true;
-    return createBidiText(str, isLTR);
+    return returnPositions ? null : createBidiText(str, isLTR);
   }
   if (startLevel === -1) {
     if (numBidi / numChars < 0.3 && numChars > 4) {
@@ -5873,8 +5875,14 @@ function bidi(text, startLevel = -1, vertical = false, onMirror = null) {
       }
       pos = end;
     }
-  } else {
+  } else if (!returnPositions) {
     mirrorCharacters(levels, 0, strLength);
+  }
+  let numPositions = 0;
+  if (returnPositions) {
+    for (i = 0; i < strLength; i++) {
+      chars[i] = chars[i] ? numPositions++ : -1;
+    }
   }
   for (level = highestLevel; level >= lowestOddLevel; --level) {
     let start = -1;
@@ -5892,7 +5900,33 @@ function bidi(text, startLevel = -1, vertical = false, onMirror = null) {
       reverseValues(chars, start, levels.length);
     }
   }
-  return createBidiText(chars.join(""), isLTR);
+  if (!returnPositions) {
+    return createBidiText(chars.join(""), isLTR);
+  }
+  const positions = new Array(numPositions);
+  let position = 0;
+  for (const logicalIndex of chars) {
+    if (logicalIndex !== -1) {
+      positions[logicalIndex] = position++;
+    }
+  }
+  return positions;
+}
+function getVisualPositions(text) {
+  const startLevel = getLogicalDirection(text) === "rtl" ? 1 : 0;
+  return bidi(text, startLevel, false, null, true);
+}
+function getLogicalDirection(text) {
+  for (const char of text) {
+    switch (getCodePointClass(char.codePointAt(0))) {
+      case "R":
+      case "AL":
+        return "rtl";
+      case "L":
+        return "ltr";
+    }
+  }
+  return "ltr";
 }
 
 
@@ -19081,6 +19115,8 @@ var fonts = __webpack_require__(837);
 var core_pattern = __webpack_require__(918);
 // EXTERNAL MODULE: ./src/core/encodings.js
 var encodings = /*#__PURE__*/__webpack_require__(8294);
+// EXTERNAL MODULE: ./src/core/evaluator_utils.js
+var evaluator_utils = __webpack_require__(5275);
 // EXTERNAL MODULE: ./src/core/standard_fonts.js
 var standard_fonts = __webpack_require__(8262);
 // EXTERNAL MODULE: ./src/core/to_unicode_map.js
@@ -20062,8 +20098,6 @@ class Hellbox {
 
 // EXTERNAL MODULE: ./src/shared/murmurhash3.js
 var murmurhash3 = /*#__PURE__*/__webpack_require__(7651);
-// EXTERNAL MODULE: ./src/core/evaluator_utils.js
-var evaluator_utils = __webpack_require__(5275);
 // EXTERNAL MODULE: ./src/core/image.js
 var core_image = __webpack_require__(8545);
 // EXTERNAL MODULE: ./src/core/string_utils.js
@@ -21789,6 +21823,7 @@ class PartialEvaluator {
     stateManager ||= new StateManager(new TextState());
     let markedContentLevel = 0;
     let textMarkedContentLevel = null;
+    let actualText = null;
     const textContent = {
       items: [],
       styles: Object.create(null),
@@ -21902,7 +21937,7 @@ class PartialEvaluator {
       } = font;
       if (!chars) {
         advanceTextMatrix(extraSpacing, vertical);
-        if (keepWhiteSpace) {
+        if (keepWhiteSpace && !actualText) {
           const transform = getCurrentTextTransform(glyphTransform);
           textRuns.addEmptyText(transform, getTextRiseOffset(transform), vertical);
         }
@@ -21915,6 +21950,8 @@ class PartialEvaluator {
       const charSpacing = vertical ? -textState.charSpacing : textState.charSpacing;
       const wordSpacing = vertical ? -textState.wordSpacing : textState.wordSpacing;
       const charSpacingUnits = 1000 * charSpacing / fontSize * axisSign;
+      const replacement = actualText?.text;
+      const keepGlyphWhitespace = keepWhiteSpace || !!actualText;
       let rise = null;
       for (let i = 0, ii = glyphs.length; i < ii; i++) {
         const glyph = glyphs[i];
@@ -21925,16 +21962,16 @@ class PartialEvaluator {
         const advance = (vertical ? -glyph.vmetric[0] : glyph.width) * unitScale;
         const extent = vertical ? Math.abs(advance) : advance * axisSign;
         const spacing = charSpacing + (glyph.isSpace ? wordSpacing : 0) + (i + 1 === ii ? extraSpacing : 0);
-        if (isWhitespace && !keepWhiteSpace) {
+        if (isWhitespace && !keepGlyphWhitespace) {
           textLayerFonts?.addGlyph(font, " ", extent);
           textRuns.addSpace();
-        } else if (!isInvisibleFormatMark) {
+        } else if (actualText ? replacement : !isInvisibleFormatMark) {
           const transform = getCurrentTextTransform(glyphTransform);
           const x = transform[4],
             y = transform[5];
           const endX = x + (vertical ? -transform[2] : transform[0]) * advance / 1000;
           const endY = y + (vertical ? -transform[3] : transform[1]) * advance / 1000;
-          const unicode = enableNormalization ? glyph.normalizedUnicode : glyph.unicode;
+          const unicode = replacement ?? (enableNormalization ? glyph.normalizedUnicode : glyph.unicode);
           if (unicode && Math.max(x, endX) >= viewBox[0] && Math.min(x, endX) <= viewBox[2] && Math.max(y, endY) >= viewBox[1] && Math.min(y, endY) <= viewBox[3]) {
             ensureTextStyle();
             rise ??= getTextRiseOffset(transform);
@@ -21942,22 +21979,29 @@ class PartialEvaluator {
               transform[0] = -transform[0];
               transform[1] = -transform[1];
             }
-            textRuns.addGlyph(loadedName, transform, rise, unicode, glyph.isUnicodeVisual, extent, charSpacingUnits, spaceWidth, vertical);
-            textLayerFonts?.addGlyph(font, unicode, extent);
+            if (actualText) {
+              actualText.addGlyph(loadedName, transform, rise, extent, charSpacingUnits, spaceWidth, vertical);
+            } else {
+              textRuns.addGlyph(loadedName, transform, rise, unicode, glyph.isUnicodeVisual, extent, charSpacingUnits, spaceWidth, vertical);
+              textLayerFonts?.addGlyph(font, unicode, extent);
+            }
           }
         }
         advanceTextMatrix(advance * fontSize / 1000 + spacing, vertical);
       }
     }
-    function closePendingMarkedContentItems(level = 0) {
-      if (!enableMarkedContent || markedContentLevel <= level) {
-        return;
-      }
+    function closeMarkedContent(level = 0) {
       textRuns.flush();
       for (; markedContentLevel > level; markedContentLevel--) {
-        textContent.items.push({
-          type: "endMarkedContent"
-        });
+        if (actualText?.level === markedContentLevel) {
+          actualText.emit(textRuns);
+          actualText = null;
+        }
+        if (enableMarkedContent) {
+          textContent.items.push({
+            type: "endMarkedContent"
+          });
+        }
       }
     }
     function collectTextContent() {
@@ -22038,10 +22082,10 @@ class PartialEvaluator {
             textMarkedContentLevel = markedContentLevel;
             break;
           case util.OPS.endText:
-            if (textMarkedContentLevel !== null) {
-              closePendingMarkedContentItems(textMarkedContentLevel);
-              textMarkedContentLevel = null;
+            if (textMarkedContentLevel !== null && markedContentLevel > textMarkedContentLevel) {
+              closeMarkedContent(textMarkedContentLevel);
             }
+            textMarkedContentLevel = null;
             break;
           case util.OPS.showSpacedText:
             if (!stateManager.state.font) {
@@ -22205,38 +22249,38 @@ class PartialEvaluator {
             }));
             return;
           case util.OPS.beginMarkedContent:
-            textRuns.flush();
-            if (enableMarkedContent) {
-              markedContentLevel++;
-              textContent.items.push({
-                type: "beginMarkedContent",
-                tag: args[0] instanceof primitives.Name ? args[0].name : null
-              });
-            }
-            break;
           case util.OPS.beginMarkedContentProps:
-            textRuns.flush();
-            if (enableMarkedContent) {
+            {
+              textRuns.flush();
               markedContentLevel++;
-              const mcid = args[1] instanceof primitives.Dict ? args[1].get("MCID") : null;
-              textContent.items.push({
-                type: "beginMarkedContentProps",
-                id: Number.isInteger(mcid) ? `${self.idFactory.getPageObjId()}${markedContentScope}_mc${mcid}` : null,
-                tag: args[0] instanceof primitives.Name ? args[0].name : null
-              });
-            }
-            break;
-          case util.OPS.endMarkedContent:
-            textRuns.flush();
-            if (enableMarkedContent) {
-              if (markedContentLevel === 0) {
-                break;
+              const hasProps = fn === util.OPS.beginMarkedContentProps;
+              const props = hasProps && (!actualText || enableMarkedContent) ? (0,evaluator_utils.getMarkedContentProps)(args[1], resources) : null;
+              if (!actualText) {
+                const replacement = props?.get("ActualText");
+                if (typeof replacement === "string") {
+                  actualText = textExtraction.createActualText(replacement, markedContentLevel, enableNormalization);
+                }
               }
-              markedContentLevel--;
-              textContent.items.push({
-                type: "endMarkedContent"
-              });
+              if (enableMarkedContent) {
+                const tag = args[0] instanceof primitives.Name ? args[0].name : null;
+                if (hasProps) {
+                  const mcid = props?.get("MCID");
+                  textContent.items.push({
+                    type: "beginMarkedContentProps",
+                    id: Number.isInteger(mcid) ? `${self.idFactory.getPageObjId()}${markedContentScope}_mc${mcid}` : null,
+                    tag
+                  });
+                } else {
+                  textContent.items.push({
+                    type: "beginMarkedContent",
+                    tag
+                  });
+                }
+              }
+              break;
             }
+          case util.OPS.endMarkedContent:
+            closeMarkedContent(Math.max(0, markedContentLevel - 1));
             break;
         }
       }
@@ -22244,8 +22288,7 @@ class PartialEvaluator {
         next(deferred);
         return;
       }
-      textRuns.flush();
-      closePendingMarkedContentItems();
+      closeMarkedContent();
       collectTextContent();
       resolve();
     }).catch(reason => {
@@ -22254,8 +22297,7 @@ class PartialEvaluator {
       }
       if (this.options.ignoreErrors) {
         (0,util.warn)(`getTextContent - ignoring errors during "${task.name}" ` + `task: "${reason}".`);
-        textRuns.flush();
-        closePendingMarkedContentItems();
+        closeMarkedContent();
         collectTextContent();
         return;
       }
@@ -23894,6 +23936,7 @@ class EvaluatorPreprocessor {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   getMarkedContentProps: () => (/* binding */ getMarkedContentProps),
 /* harmony export */   parseMarkedContentProps: () => (/* binding */ parseMarkedContentProps)
 /* harmony export */ });
 /* harmony import */ var _primitives_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(5632);
@@ -23934,14 +23977,16 @@ function _parseVisibilityExpression(xref, array, nestingCounter, currentResult) 
     }
   }
 }
-function parseMarkedContentProps(xref, contentProperties, resources) {
-  let optionalContent;
-  if (contentProperties instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_0__.Name) {
+function getMarkedContentProps(props, resources) {
+  if (props instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_0__.Name) {
     const properties = resources.get("Properties");
-    optionalContent = properties.get(contentProperties.name);
-  } else if (contentProperties instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_0__.Dict) {
-    optionalContent = contentProperties;
-  } else {
+    props = properties instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_0__.Dict ? properties.get(props.name) : null;
+  }
+  return props instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_0__.Dict ? props : null;
+}
+function parseMarkedContentProps(xref, contentProperties, resources) {
+  const optionalContent = getMarkedContentProps(contentProperties, resources);
+  if (!optionalContent) {
     throw new _shared_util_js__WEBPACK_IMPORTED_MODULE_1__.FormatError("Optional content properties malformed.");
   }
   const optionalContentType = optionalContent.get("Type")?.name;
@@ -53002,7 +53047,10 @@ class TextLayerFonts {
   }
 }
 
+// EXTERNAL MODULE: ./src/core/string_utils.js
+var string_utils = __webpack_require__(5389);
 ;// ./src/core/text_extraction.js
+
 
 
 
@@ -53070,6 +53118,81 @@ function getLineShift(from, fromRise, to, toRise, pa, pb, baselineLength) {
     dy = to[5] - from[5] - (toRise[1] - fromRise[1]);
   return (dy * pa - dx * pb) / baselineLength;
 }
+class ActualText {
+  #first = null;
+  #positions;
+  #start = 0;
+  #end = 0;
+  constructor(text, level, collectCenters) {
+    this.text = text;
+    this.level = level;
+    this.#positions = collectCenters ? {
+      chars: [...text],
+      centers: []
+    } : null;
+  }
+  addGlyph(fontName, transform, rise, advance, charSpacing, spaceWidth, vertical) {
+    const axis = vertical ? 2 : 0;
+    const sign = vertical ? -1 : 1;
+    const a = sign * transform[axis],
+      b = sign * transform[axis + 1];
+    if (!a && !b || !Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(advance)) {
+      return;
+    }
+    if (this.#positions?.centers) {
+      const {
+        chars,
+        centers
+      } = this.#positions;
+      if (centers.length === 2 * chars.length) {
+        this.#positions.centers = null;
+      } else {
+        const middle = advance / 2000;
+        centers.push(transform[4] + a * middle, transform[5] + b * middle);
+      }
+    }
+    const first = this.#first;
+    if (!first) {
+      this.#first = {
+        fontName,
+        transform: transform.slice(),
+        rise,
+        a,
+        b,
+        length: Math.hypot(a, b),
+        lengthSquared: a * a + b * b,
+        lineTolerance: 0.5 * Math.hypot(transform[2 - axis], transform[3 - axis]),
+        spaceWidth,
+        vertical,
+        charSpacing
+      };
+      this.#end = Math.max(0, advance);
+      return;
+    }
+    const projection = a * first.a + b * first.b;
+    if (first.vertical !== vertical || projection <= 0 || Math.abs(getLineShift(first.transform, first.rise, transform, rise, first.a, first.b, first.length)) > first.lineTolerance) {
+      return;
+    }
+    const offset = 1000 * ((transform[4] - first.transform[4]) * first.a + (transform[5] - first.transform[5]) * first.b) / first.lengthSquared;
+    const scale = projection / first.lengthSquared;
+    this.#start = Math.min(this.#start, offset);
+    const end = offset + Math.max(0, advance * scale);
+    if (end >= this.#end) {
+      this.#end = end;
+      first.charSpacing = charSpacing * scale;
+    }
+  }
+  emit(textRuns) {
+    if (!this.#first) {
+      return;
+    }
+    if (/^\s+$/.test(this.text)) {
+      textRuns.addSpace();
+      return;
+    }
+    textRuns.addActualText(this.#first, this.text, this.#start, this.#end - this.#start, this.#positions);
+  }
+}
 class TextRuns {
   #emit;
   #run = null;
@@ -53087,6 +53210,25 @@ class TextRuns {
   }
   resetTracking() {
     this.#trackingStart = true;
+  }
+  addActualText({
+    fontName,
+    transform,
+    rise,
+    charSpacing,
+    spaceWidth,
+    vertical
+  }, unicode, start, advance, positions) {
+    this.addGlyph(fontName, start ? transformAt(transform, start, vertical) : transform, rise, unicode, false, advance, charSpacing, spaceWidth, vertical);
+    const run = this.#run;
+    if (run) {
+      run.isActualText = true;
+      if (positions) {
+        run.actualTextPositions = positions;
+      }
+      run.glyphs[0].ligature = run.hasLigatures = true;
+      this.flush();
+    }
   }
   addGlyph(fontName, transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, spaceWidth, vertical) {
     const axis = vertical ? 2 : 0;
@@ -53147,6 +53289,7 @@ class TextRuns {
       leadingSpace,
       glyphs: [],
       hasLigatures: false,
+      isActualText: false,
       hasEOL: false
     };
     const {
@@ -53266,6 +53409,9 @@ function inferSpaces({
   glyphs,
   spaceWidth
 }, fonts, font, unmirrored) {
+  if (glyphs.length < 2) {
+    return;
+  }
   for (let start = 0, end; start < glyphs.length; start = end) {
     end = start + 1;
     while (end < glyphs.length && !glyphs[end].trackingStart) {
@@ -53510,6 +53656,22 @@ function getBidiRun(run, unmirrored, onMirror) {
     vertical
   } = run;
   const fullItem = makeTextItem(run, 0, glyphs.length - 1, "");
+  if (unmirrored) {
+    unmirrorTransform(fullItem.transform, fullItem.width);
+  }
+  if (run.isActualText) {
+    const {
+      unicode
+    } = glyphs[0];
+    fullItem.str = unicode;
+    fullItem.dir = vertical ? "ttb" : (0,bidi.getLogicalDirection)(unicode);
+    return {
+      run,
+      item: fullItem,
+      text: [unicode],
+      unmirrored
+    };
+  }
   const parts = [];
   for (const glyph of glyphs) {
     if (glyph.space) {
@@ -53518,7 +53680,6 @@ function getBidiRun(run, unmirrored, onMirror) {
     parts.push(glyph);
   }
   if (unmirrored) {
-    unmirrorTransform(fullItem.transform, fullItem.width);
     parts.reverse();
   }
   Object.assign(fullItem, (0,bidi.bidi)(parts, -1, vertical, onMirror));
@@ -53720,17 +53881,38 @@ function intersectRun(intersector, run) {
   }
   const a = vertical ? -transform[2] : transform[0],
     b = vertical ? -transform[3] : transform[1];
-  for (const {
-    unicode,
-    offset,
-    advance,
-    space
-  } of glyphs) {
-    if (space) {
-      intersector.addExtraChar(" ");
+  if (run.isActualText) {
+    const {
+      unicode,
+      offset,
+      advance
+    } = glyphs[0];
+    const {
+      chars,
+      centers
+    } = run.actualTextPositions;
+    const useCenters = centers?.length === 2 * chars.length;
+    const positions = vertical || chars.length === 1 ? null : (0,bidi.getVisualPositions)(unicode);
+    const step = advance / (1000 * chars.length);
+    const start = offset / 1000 + step / 2;
+    for (let i = 0, ii = chars.length; i < ii; i++) {
+      const j = positions?.[i] ?? i;
+      const middle = start + step * j;
+      intersector.addGlyph(useCenters ? centers[2 * j] : transform[4] + a * middle, useCenters ? centers[2 * j + 1] : transform[5] + b * middle, chars[i]);
     }
-    const middle = (offset + advance / 2) / 1000;
-    intersector.addGlyph(transform[4] + a * middle, transform[5] + b * middle, unicode);
+  } else {
+    for (const {
+      unicode,
+      offset,
+      advance,
+      space
+    } of glyphs) {
+      if (space) {
+        intersector.addExtraChar(" ");
+      }
+      const middle = (offset + advance / 2) / 1000;
+      intersector.addGlyph(transform[4] + a * middle, transform[5] + b * middle, unicode);
+    }
   }
   if (run.hasEOL) {
     intersector.addExtraChar("\n");
@@ -53836,6 +54018,10 @@ class TextExtraction {
       throw new util.AbortException("Text content stream cancelled.");
     }
   }
+  createActualText(replacement, level, enableNormalization) {
+    const text = (0,string_utils.stringToPDFString)(replacement).replaceAll(/[\t\n\v\f\r\u0085\p{Zl}\p{Zp}]+/gu, " ").replaceAll(/\p{Cc}/gu, "");
+    return /^\p{Cf}+$/u.test(text) ? null : new ActualText(enableNormalization ? (0,util.normalizeUnicode)(text) : text, level, !!this.#intersector);
+  }
   collect(chunk) {
     this.chunkCount++;
     const {
@@ -53856,6 +54042,13 @@ class TextExtraction {
         continue;
       }
       const font = this.#fonts.get(run.fontName);
+      if (fonts && run.isActualText) {
+        const {
+          unicode,
+          advance
+        } = run.glyphs[0];
+        fonts.addGlyph(font, unicode, advance);
+      }
       const unmirrored = hasReflectedBaseline(run);
       inferSpaces(run, fonts, font, unmirrored);
       if (intersector) {
