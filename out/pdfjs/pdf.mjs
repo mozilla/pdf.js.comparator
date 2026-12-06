@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 6e0c4dd
+ * pdfjsBuild = ea88574
  */
 
 ;// ./src/shared/util.js
@@ -826,12 +826,12 @@ if (typeof Iterator.prototype.join !== "function") {
     return [...this].join(separator);
   };
 }
-
+;
 ;// ./src/shared/math_clamp.js
 function MathClamp(v, min, max) {
   return Math.min(Math.max(v, min), max);
 }
-
+;
 ;// ./src/display/display_utils.js
 
 
@@ -1066,7 +1066,7 @@ function yieldToEventLoop() {
   yieldChannel.port2.postMessage(null);
   return promise;
 }
-
+;
 ;// ./src/display/page_viewport.js
 
 class PageViewport {
@@ -1179,7 +1179,7 @@ class PageViewport {
     return p;
   }
 }
-
+;
 ;// ./src/display/xfa_text.js
 class XfaText {
   static textContent(xfa) {
@@ -1222,7 +1222,7 @@ class XfaText {
     return !(name === "textarea" || name === "input" || name === "option" || name === "select");
   }
 }
-
+;
 ;// ./src/display/xfa_layer.js
 
 
@@ -1491,7 +1491,7 @@ class XfaLayer {
     });
   }
 }
-
+;
 ;// ./src/display/dom_utils.js
 
 
@@ -1768,7 +1768,7 @@ function renderRichText({
   fragment.firstElementChild.classList.add("richText", className);
   container.append(fragment);
 }
-
+;
 ;// ./src/display/editor/toolbar.js
 
 class EditorToolbar {
@@ -2072,9 +2072,9 @@ class FloatingToolbar {
     this.#buttons.append(button);
   }
 }
-
+;
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "3366876c-b48c-4f52-a90e-07ef5d5ba219";
+const INTERNAL_EVT = "c4c58c22-3a5f-4ad2-95f6-7cddf4c6e461";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -4237,7 +4237,7 @@ class AnnotationEditorUIManager {
     (this.#missingCanvases ||= new Map()).set(annotationId, editor);
   }
 }
-
+;
 ;// ./src/display/editor/alt_text.js
 
 class AltText {
@@ -4496,7 +4496,7 @@ class AltText {
     element?.setAttribute("aria-describedby", tooltip.id);
   }
 }
-
+;
 ;// ./src/display/editor/comment.js
 
 class Comment {
@@ -4768,7 +4768,7 @@ class Comment {
     this.#deleted = false;
   }
 }
-
+;
 ;// ./src/display/output_scale.js
 class OutputScale {
   constructor() {
@@ -4815,7 +4815,7 @@ class OutputScale {
     return maxPixels;
   }
 }
-
+;
 ;// ./src/display/touch_manager.js
 
 
@@ -5105,7 +5105,7 @@ class TouchManager {
     this.#pointerDownAC = null;
   }
 }
-
+;
 ;// ./src/display/editor/editor.js
 
 
@@ -6926,7 +6926,7 @@ class FakeEditor extends AnnotationEditor {
     return this.serializeDeleted();
   }
 }
-
+;
 ;// ./src/shared/murmurhash3.js
 const SEED = 0xc3d2e1f0;
 const MASK_HIGH = 0xffff0000;
@@ -7019,7 +7019,7 @@ class MurmurHash3_64 {
     return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
   }
 }
-
+;
 ;// ./src/display/annotation_storage.js
 
 
@@ -7271,7 +7271,7 @@ class PrintAnnotationStorage extends AnnotationStorage {
     });
   }
 }
-
+;
 ;// ./src/display/api_utils.js
 
 function deprecated(details) {
@@ -7408,7 +7408,7 @@ class StatTimer {
     return this.times.map(t => `${t.name.padEnd(longest)} ${t.end - t.start}ms\n`).join("");
   }
 }
-
+;
 ;// ./src/shared/message_handler.js
 
 const CallbackKind = {
@@ -7815,7 +7815,7 @@ class MessageHandler {
     this.#messageAC = null;
   }
 }
-
+;
 ;// ./src/display/binary_data_factory.js
 
 
@@ -7870,7 +7870,7 @@ class DOMBinaryDataFactory extends BaseBinaryDataFactory {
     return data instanceof Uint8Array ? data : stringToBytes(data);
   }
 }
-
+;
 ;// ./src/display/canvas_factory.js
 
 class BaseCanvasFactory {
@@ -7925,7 +7925,7 @@ class BaseCanvasFactory {
     unreachable("Abstract method `_createCanvas` called.");
   }
 }
-
+;
 ;// ./src/display/filter_factory.js
 
 class BaseFilterFactory {
@@ -7958,7 +7958,7 @@ class BaseFilterFactory {
   }
   destroy(keepHCM = false) {}
 }
-
+;
 ;// ./src/display/node_utils.js
 
 
@@ -7985,7 +7985,7 @@ class NodeBinaryDataFactory extends BaseBinaryDataFactory {
     return node_utils_fetchData(url);
   }
 }
-
+;
 ;// ./src/display/canvas_dependency_tracker.js
 
 
@@ -8759,7 +8759,7 @@ function createCanvasTrackers(canvas, operationsCount, {
     imagesTracker: recordImages ? new CanvasImagesTracker(canvas) : null
   };
 }
-
+;
 ;// ./src/shared/image_utils.js
 /* unused harmony import specifier */ var image_utils_ImageKind;
 /* unused harmony import specifier */ var image_utils_FeatureTest;
@@ -8873,7 +8873,7 @@ function grayToRGBA(src, dest) {
     }
   }
 }
-
+;
 ;// ./src/display/webgpu.js
 
 const MESH_WGSL = `
@@ -9075,7 +9075,7 @@ function drawMeshWithGPU(vertexCount, context, backgroundColor, paddedWidth, pad
   uniformBuffer.destroy();
   return offscreen.transferToImageBitmap();
 }
-
+;
 ;// ./src/display/pattern_helper.js
 
 
@@ -9717,7 +9717,7 @@ class TilingPattern {
     return pattern;
   }
 }
-
+;
 ;// ./src/display/canvas.js
 
 
@@ -12519,7 +12519,7 @@ for (const op in OPS) {
     CanvasGraphics.prototype[OPS[op]] = CanvasGraphics.prototype[op];
   }
 }
-
+;
 ;// ./src/display/dom_canvas_factory.js
 
 class DOMCanvasFactory extends BaseCanvasFactory {
@@ -12539,7 +12539,7 @@ class DOMCanvasFactory extends BaseCanvasFactory {
     return canvas;
   }
 }
-
+;
 ;// ./src/display/dom_filter_factory.js
 
 
@@ -12906,7 +12906,7 @@ class DOMFilterFactory extends BaseFilterFactory {
 function blend(fg, bg, alpha) {
   return Math.round(alpha * fg + (1 - alpha) * bg);
 }
-
+;
 ;// ./src/shared/css_utils.js
 const CONTROL_CHAR_REGEXP = /\p{Cc}/u;
 function isCSSString(str) {
@@ -12935,7 +12935,7 @@ function serializeFontFamily(fontFamily) {
   const escaped = fontFamily.replaceAll(/["\\\p{Cc}]/gu, char => char === `"` || char === "\\" ? `\\${char}` : `\\${char.codePointAt(0).toString(16)} `);
   return `"${escaped}"`;
 }
-
+;
 ;// ./src/display/font_loader.js
 
 
@@ -13379,7 +13379,7 @@ class FontFaceObject {
     return this.#fontData.systemFontInfo;
   }
 }
-
+;
 ;// ./src/shared/base_pdf_stream.js
 
 class BasePDFStream {
@@ -13467,7 +13467,7 @@ class BasePDFStreamRangeReader {
     unreachable("Abstract method `cancel` called");
   }
 }
-
+;
 ;// ./src/display/content_disposition.js
 
 function getFilenameFromContentDispositionHeader(contentDisposition) {
@@ -13595,7 +13595,7 @@ function getFilenameFromContentDispositionHeader(contentDisposition) {
   }
   return "";
 }
-
+;
 ;// ./src/display/network_utils.js
 
 
@@ -13673,7 +13673,7 @@ function ensureResponseOrigin(rangeOrigin, origin) {
     throw new Error(`Expected range response-origin "${rangeOrigin}" to match "${origin}".`);
   }
 }
-
+;
 ;// ./src/display/fetch_stream.js
 
 
@@ -13814,7 +13814,7 @@ class PDFFetchStreamRangeReader extends BasePDFStreamRangeReader {
     this._abortController.abort();
   }
 }
-
+;
 ;// ./src/display/transport_stream.js
 
 
@@ -14027,7 +14027,7 @@ class PDFDataTransportStreamRangeReader extends BasePDFStreamRangeReader {
     this.onDone?.();
   }
 }
-
+;
 ;// ./src/display/network.js
 
 
@@ -14321,7 +14321,7 @@ class PDFNetworkStreamRangeReader extends BasePDFStreamRangeReader {
     this.onClosed?.();
   }
 }
-
+;
 ;// ./src/display/node_stream.js
 
 
@@ -14435,7 +14435,7 @@ class PDFNodeStreamRangeReader extends BasePDFStreamRangeReader {
     this._reader?.cancel(reason).catch(noopFn);
   }
 }
-
+;
 ;// ./src/display/network_stream.js
 
 
@@ -14445,7 +14445,7 @@ class PDFNodeStreamRangeReader extends BasePDFStreamRangeReader {
 function getNetworkStream(url) {
   return isValidFetchUrl(url) ? PDFFetchStream : isNodeJS ? PDFNodeStream : PDFNetworkStream;
 }
-
+;
 ;// ./src/display/worker_options.js
 class GlobalWorkerOptions {
   static #port = null;
@@ -14489,7 +14489,7 @@ class GlobalWorkerOptions {
     this.#src = val;
   }
 }
-
+;
 ;// ./src/display/metadata.js
 class Metadata {
   #map;
@@ -14511,7 +14511,7 @@ class Metadata {
     return this.#map.entries();
   }
 }
-
+;
 ;// ./src/shared/obj_bin_transform_utils.js
 
 class CSS_FONT_INFO {
@@ -14545,7 +14545,7 @@ class InfoUtils {
     return shadow(this, "encoder", new TextEncoder());
   }
 }
-
+;
 ;// ./src/display/obj_bin_transform_display.js
 
 
@@ -14817,7 +14817,7 @@ class FontPathInfo {
     return new Float32Array(this.#buffer);
   }
 }
-
+;
 ;// ./src/display/pdf_objects.js
 
 const INITIAL_DATA = Symbol("INITIAL_DATA");
@@ -14884,7 +14884,7 @@ class PDFObjects {
     }
   }
 }
-
+;
 ;// ./src/display/object_handler.js
 
 
@@ -14992,7 +14992,7 @@ class ObjectHandler {
     }
   }
 }
-
+;
 ;// ./src/display/optional_content_config.js
 
 
@@ -15293,7 +15293,7 @@ class OptionalContentConfig {
     return new OptionalContentConfig(data, renderingIntent, groupState);
   }
 }
-
+;
 ;// ./src/display/pages_mapper.js
 
 
@@ -15553,7 +15553,7 @@ class PagesMapper {
     return this.#pageNumberToId?.subarray(0, this.pagesNumber);
   }
 }
-
+;
 ;// ./src/display/renderer_worker_proxy.js
 
 
@@ -16066,7 +16066,7 @@ class RendererWorker {
     });
   }
 }
-
+;
 ;// ./src/display/text_layer.js
 
 
@@ -16523,7 +16523,7 @@ class TextLayer {
     return ratio;
   }
 }
-
+;
 ;// ./src/display/api.js
 
 
@@ -18399,7 +18399,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "6e0c4dd";
+const build = "ea88574";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -18724,7 +18724,7 @@ class BasicColorPicker {
   }
   hideDropdown() {}
 }
-
+;
 ;// ./src/shared/scripting_utils.js
 
 function makeColorComp(n) {
@@ -18819,7 +18819,7 @@ class DOMSVGFactory extends BaseSVGFactory {
     return document.createElementNS(SVG_NS, type);
   }
 }
-
+;
 ;// ./src/display/annotation_layer.js
 
 
@@ -22483,7 +22483,7 @@ class AnnotationLayer {
     }));
   }
 }
-
+;
 ;// ./src/display/editor/freetext.js
 
 
@@ -23129,7 +23129,7 @@ class FreeTextEditor extends AnnotationEditor {
     annotation.resetEdited();
   }
 }
-
+;
 ;// ./src/display/editor/draw.js
 
 
@@ -24020,7 +24020,7 @@ class DrawingEditor extends AnnotationEditor {
     return false;
   }
 }
-
+;
 ;// ./src/display/editor/drawers/outline.js
 
 class Outline {
@@ -24130,7 +24130,7 @@ class Outline {
     return dest;
   }
 }
-
+;
 ;// ./src/display/editor/drawers/freedraw.js
 
 
@@ -24504,7 +24504,7 @@ class FreeDrawOutline extends Outline {
     return outliner.getOutlines();
   }
 }
-
+;
 ;// ./src/display/editor/drawers/highlight.js
 
 
@@ -24938,7 +24938,7 @@ class FreeHighlightOutline extends FreeDrawOutline {
     };
   }
 }
-
+;
 ;// ./src/display/editor/highlight.js
 
 
@@ -25413,7 +25413,7 @@ class HighlightEditor extends DrawingEditor {
     return null;
   }
 }
-
+;
 ;// ./src/display/editor/drawers/input_smoother.js
 class InputSmoother {
   static #HALF_WINDOW = 10;
@@ -25516,7 +25516,7 @@ class InputSmoother {
     }
   }
 }
-
+;
 ;// ./src/display/editor/drawers/inkdraw.js
 
 
@@ -26190,7 +26190,7 @@ class InkDrawOutline extends Outline {
     };
   }
 }
-
+;
 ;// ./src/display/editor/ink.js
 
 
@@ -26451,7 +26451,7 @@ class InkEditor extends DrawingEditor {
     return null;
   }
 }
-
+;
 ;// ./src/display/editor/drawers/contour.js
 
 class ContourDrawOutline extends InkDrawOutline {
@@ -26463,7 +26463,7 @@ class ContourDrawOutline extends InkDrawOutline {
     return path;
   }
 }
-
+;
 ;// ./src/display/editor/drawers/signaturedraw.js
 
 
@@ -27077,7 +27077,7 @@ class SignatureExtractor {
     }
   }
 }
-
+;
 ;// ./src/display/editor/signature.js
 
 
@@ -27464,7 +27464,7 @@ class SignatureEditor extends DrawingEditor {
     return editor;
   }
 }
-
+;
 ;// ./src/display/editor/stamp.js
 
 
@@ -28163,7 +28163,7 @@ class StampEditor extends AnnotationEditor {
     return null;
   }
 }
-
+;
 ;// ./src/display/editor/annotation_editor_layer.js
 
 
@@ -28907,7 +28907,7 @@ class AnnotationEditorLayer {
     return this.#uiManager.viewParameters.realScale;
   }
 }
-
+;
 ;// ./src/display/draw_layer.js
 
 
@@ -29480,7 +29480,7 @@ class DrawLayer {
     }
   }
 }
-
+;
 ;// ./src/display/text_layer_images.js
 
 function percentage(value) {
@@ -29581,7 +29581,7 @@ class TextLayerImages {
     return imgElement;
   }
 }
-
+;
 ;// ./src/pdf.js
 
 

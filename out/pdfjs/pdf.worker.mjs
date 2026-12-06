@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 6e0c4dd
+ * pdfjsBuild = ea88574
  */
 /******/ var __webpack_modules__ = ({
 
@@ -507,6 +507,8 @@ async function OpenJPEG(moduleArg = {}) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   DataType: () => (/* binding */ DataType),
+/* harmony export */   Intent: () => (/* binding */ Intent),
 /* harmony export */   "default": () => (/* binding */ __wbg_init),
 /* harmony export */   initSync: () => (/* binding */ initSync),
 /* harmony export */   qcms_convert_array: () => (/* binding */ qcms_convert_array),
@@ -728,12 +730,7 @@ async function __wbg_init_once(module_or_path) {
   } = await __wbg_load(await module_or_path, imports);
   return __wbg_finalize_init(instance, module);
 }
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "DataType", 0, /* binding */ DataType,
-/* harmony export */   "Intent", 0, /* binding */ Intent
-/* harmony export */ ]);
-
+;
 
 /***/ },
 
@@ -787,7 +784,7 @@ function copy_result(ptr, len) {
     _destBuffer[j + 2] = _memoryArray[i + 2];
   }
 }
-
+;
 
 /***/ },
 
@@ -1219,7 +1216,7 @@ class FakeUnicodeFont {
     return new core_stream.StringStream(appearance, appearanceStreamDict);
   }
 }
-
+;
 ;// ./src/shared/scripting_utils.js
 /* unused harmony import specifier */ var MathClamp;
 
@@ -3329,12 +3326,22 @@ class TextWidgetAnnotation extends WidgetAnnotation {
       return;
     }
     const allText = text.join("\n");
-    if (allText === this.data.fieldValue) {
+    const {
+      fieldValue
+    } = this.data;
+    if (allText === fieldValue) {
       return;
     }
-    const regex = allText.replaceAll(/([.*+?^${}()|[\]\\])|(\s+)/g, (_m, p1) => p1 ? `\\${p1}` : "\\s+");
-    if (new RegExp(`^\\s*${regex}\\s*$`).test(this.data.fieldValue)) {
-      this.data.textContent = this.data.fieldValue.split("\n");
+    const normalizedText = allText.replaceAll(/\s+/g, " ");
+    let normalizedValue = fieldValue.replaceAll(/\s+/g, " ");
+    if (!normalizedText.startsWith(" ")) {
+      normalizedValue = normalizedValue.trimStart();
+    }
+    if (!normalizedText.endsWith(" ")) {
+      normalizedValue = normalizedValue.trimEnd();
+    }
+    if (normalizedText === normalizedValue) {
+      this.data.textContent = fieldValue.split("\n");
     }
   }
   getFieldObject() {
@@ -5409,7 +5416,7 @@ class SoundAnnotation extends MediaAnnotation {
     }, annotationGlobals);
   }
 }
-
+;
 
 /***/ },
 
@@ -5510,7 +5517,7 @@ class BaseStream {
     return this.stream?.getOriginalStream() || this;
   }
 }
-
+;
 
 /***/ },
 
@@ -5928,7 +5935,7 @@ function getLogicalDirection(text) {
   }
   return "ltr";
 }
-
+;
 
 /***/ },
 
@@ -7927,7 +7934,7 @@ class BrotliStream extends decode_stream.DecodeStream {
     return this.#isAsync;
   }
 }
-
+;
 
 /***/ },
 
@@ -8016,7 +8023,7 @@ function calculateMD5(data, offset, length) {
   }
   return new Uint8Array([h0, h0 >> 8, h0 >> 16, h0 >>> 24, h1, h1 >> 8, h1 >> 16, h1 >>> 24, h2, h2 >> 8, h2 >> 16, h2 >>> 24, h3, h3 >> 8, h3 >> 16, h3 >>> 24]);
 }
-
+;
 
 /***/ },
 
@@ -8141,7 +8148,7 @@ class MetadataParser {
     };
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/sound.js
 var sound = __webpack_require__(5919);
 // EXTERNAL MODULE: ./src/core/string_utils.js
@@ -9708,7 +9715,7 @@ class Catalog {
     }
   }
 }
-
+;
 
 /***/ },
 
@@ -9788,7 +9795,7 @@ class CharCodeMap {
     return map;
   }
 }
-
+;
 
 /***/ },
 
@@ -9809,7 +9816,7 @@ function clearGlobalCaches() {
   (0,_primitives_js__WEBPACK_IMPORTED_MODULE_1__.clearPrimitiveCaches)();
   (0,_unicode_js__WEBPACK_IMPORTED_MODULE_2__.clearUnicodeCaches)();
 }
-
+;
 
 /***/ },
 
@@ -10516,7 +10523,7 @@ class LabCS extends ColorSpace {
     return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "usesZeroToOneRange", false);
   }
 }
-
+;
 
 /***/ },
 
@@ -10654,7 +10661,7 @@ class IccColorSpace extends colorspace.ColorSpace {
     }
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/shared/math_clamp.js
 var math_clamp = /*#__PURE__*/__webpack_require__(4566);
 // EXTERNAL MODULE: ./src/core/core_utils.js
@@ -10879,7 +10886,7 @@ class ColorSpaceUtils {
     }));
   }
 }
-
+;
 
 /***/ },
 
@@ -10888,8 +10895,13 @@ class ColorSpaceUtils {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   ChangesXRefWrapper: () => (/* binding */ ChangesXRefWrapper),
+/* harmony export */   IDENTITY_MATRIX: () => (/* binding */ IDENTITY_MATRIX),
+/* harmony export */   MAX_INT_32: () => (/* binding */ MAX_INT_32),
 /* harmony export */   MissingDataException: () => (/* binding */ MissingDataException),
+/* harmony export */   PDF_VERSION_REGEXP: () => (/* binding */ PDF_VERSION_REGEXP),
 /* harmony export */   ParserEOFException: () => (/* binding */ ParserEOFException),
+/* harmony export */   RESOURCES_KEYS_OPERATOR_LIST: () => (/* binding */ RESOURCES_KEYS_OPERATOR_LIST),
+/* harmony export */   RESOURCES_KEYS_TEXT_CONTENT: () => (/* binding */ RESOURCES_KEYS_TEXT_CONTENT),
 /* harmony export */   XRefEntryException: () => (/* binding */ XRefEntryException),
 /* harmony export */   XRefParseException: () => (/* binding */ XRefParseException),
 /* harmony export */   arrayBuffersToBytes: () => (/* binding */ arrayBuffersToBytes),
@@ -11390,15 +11402,7 @@ class ChangesXRefWrapper {
     return obj instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Ref ? this.fetchAsync(obj) : obj;
   }
 }
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "IDENTITY_MATRIX", 0, /* binding */ IDENTITY_MATRIX,
-/* harmony export */   "MAX_INT_32", 0, /* binding */ MAX_INT_32,
-/* harmony export */   "PDF_VERSION_REGEXP", 0, /* binding */ PDF_VERSION_REGEXP,
-/* harmony export */   "RESOURCES_KEYS_OPERATOR_LIST", 0, /* binding */ RESOURCES_KEYS_OPERATOR_LIST,
-/* harmony export */   "RESOURCES_KEYS_TEXT_CONTENT", 0, /* binding */ RESOURCES_KEYS_TEXT_CONTENT
-/* harmony export */ ]);
-
+;
 
 /***/ },
 
@@ -11674,7 +11678,7 @@ function calculateSHA512(data, offset, length, mode384 = false) {
 function calculateSHA384(data, offset, length) {
   return calculateSHA512(data, offset, length, true);
 }
-
+;
 // EXTERNAL MODULE: ./src/core/primitives.js
 var primitives = __webpack_require__(5632);
 // EXTERNAL MODULE: ./src/core/calculate_md5.js
@@ -11780,7 +11784,7 @@ function calculateSHA256(data, offset, length) {
   }
   return new Uint8Array([h0 >> 24, h0 >> 16, h0 >> 8, h0, h1 >> 24, h1 >> 16, h1 >> 8, h1, h2 >> 24, h2 >> 16, h2 >> 8, h2, h3 >> 24, h3 >> 16, h3 >> 8, h3, h4 >> 24, h4 >> 16, h4 >> 8, h4, h5 >> 24, h5 >> 16, h5 >> 8, h5, h6 >> 24, h6 >> 16, h6 >> 8, h6, h7 >> 24, h7 >> 16, h7 >> 8, h7]);
 }
-
+;
 // EXTERNAL MODULE: ./src/core/decode_stream.js
 var decode_stream = __webpack_require__(4563);
 ;// ./src/core/decrypt_stream.js
@@ -11814,7 +11818,7 @@ class DecryptStream extends decode_stream.DecodeStream {
     return this;
   }
 }
-
+;
 ;// ./src/core/sasl_prep.js
 const NON_ASCII_SPACES = new Set([0x00a0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x200b, 0x202f, 0x205f, 0x3000]);
 const COMMONLY_MAPPED_TO_NOTHING = new Set([0x00ad, 0x034f, 0x1806, 0x180b, 0x180c, 0x180d, 0x200b, 0x200c, 0x200d, 0x2060, 0xfe00, 0xfe01, 0xfe02, 0xfe03, 0xfe04, 0xfe05, 0xfe06, 0xfe07, 0xfe08, 0xfe09, 0xfe0a, 0xfe0b, 0xfe0c, 0xfe0d, 0xfe0e, 0xfe0f, 0xfeff]);
@@ -11830,7 +11834,7 @@ function saslPrep(str) {
   }
   return mapped.normalize("NFKC");
 }
-
+;
 ;// ./src/core/crypto.js
 
 
@@ -12659,7 +12663,7 @@ class CipherTransformFactory {
     return new CipherTransform(resolveCipher);
   }
 }
-
+;
 
 /***/ },
 
@@ -12743,7 +12747,7 @@ class DataBuilder {
     this.#pos = newPos;
   }
 }
-
+;
 
 /***/ },
 
@@ -12957,7 +12961,7 @@ class StreamsSequenceStream extends DecodeStream {
     return baseStreamsBuf.length > 0 ? baseStreamsBuf : null;
   }
 }
-
+;
 
 /***/ },
 
@@ -13045,7 +13049,7 @@ class DatasetReader {
     return first?.nodeName === "value" ? node.children.map(child => decodeString(child.textContent)) : decodeString(node.textContent);
   }
 }
-
+;
 ;// ./src/core/intersector.js
 class SingleIntersector {
   #annotation;
@@ -13202,7 +13206,7 @@ class Intersector {
     }
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/parser.js + 10 modules
 var core_parser = __webpack_require__(1440);
 // EXTERNAL MODULE: ./src/core/image_utils.js
@@ -13983,7 +13987,7 @@ class XRef {
     return this.root;
   }
 }
-
+;
 ;// ./src/core/document.js
 
 
@@ -15597,7 +15601,7 @@ class PDFDocument {
     throw new Error("Not implemented: toJSObject");
   }
 }
-
+;
 
 /***/ },
 
@@ -18149,7 +18153,7 @@ class PDFEditor {
     });
   }
 }
-
+;
 
 /***/ },
 
@@ -18359,7 +18363,7 @@ async function createImage(bitmap, xref, {
     height
   };
 }
-
+;
 
 /***/ },
 
@@ -18367,6 +18371,12 @@ async function createImage(bitmap, xref, {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   ExpertEncoding: () => (/* binding */ ExpertEncoding),
+/* harmony export */   MacRomanEncoding: () => (/* binding */ MacRomanEncoding),
+/* harmony export */   StandardEncoding: () => (/* binding */ StandardEncoding),
+/* harmony export */   SymbolSetEncoding: () => (/* binding */ SymbolSetEncoding),
+/* harmony export */   WinAnsiEncoding: () => (/* binding */ WinAnsiEncoding),
+/* harmony export */   ZapfDingbatsEncoding: () => (/* binding */ ZapfDingbatsEncoding),
 /* harmony export */   getEncoding: () => (/* binding */ getEncoding)
 /* harmony export */ });
 const ExpertEncoding = ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "space", "exclamsmall", "Hungarumlautsmall", "", "dollaroldstyle", "dollarsuperior", "ampersandsmall", "Acutesmall", "parenleftsuperior", "parenrightsuperior", "twodotenleader", "onedotenleader", "comma", "hyphen", "period", "fraction", "zerooldstyle", "oneoldstyle", "twooldstyle", "threeoldstyle", "fouroldstyle", "fiveoldstyle", "sixoldstyle", "sevenoldstyle", "eightoldstyle", "nineoldstyle", "colon", "semicolon", "commasuperior", "threequartersemdash", "periodsuperior", "questionsmall", "", "asuperior", "bsuperior", "centsuperior", "dsuperior", "esuperior", "", "", "", "isuperior", "", "", "lsuperior", "msuperior", "nsuperior", "osuperior", "", "", "rsuperior", "ssuperior", "tsuperior", "", "ff", "fi", "fl", "ffi", "ffl", "parenleftinferior", "", "parenrightinferior", "Circumflexsmall", "hyphensuperior", "Gravesmall", "Asmall", "Bsmall", "Csmall", "Dsmall", "Esmall", "Fsmall", "Gsmall", "Hsmall", "Ismall", "Jsmall", "Ksmall", "Lsmall", "Msmall", "Nsmall", "Osmall", "Psmall", "Qsmall", "Rsmall", "Ssmall", "Tsmall", "Usmall", "Vsmall", "Wsmall", "Xsmall", "Ysmall", "Zsmall", "colonmonetary", "onefitted", "rupiah", "Tildesmall", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "exclamdownsmall", "centoldstyle", "Lslashsmall", "", "", "Scaronsmall", "Zcaronsmall", "Dieresissmall", "Brevesmall", "Caronsmall", "", "Dotaccentsmall", "", "", "Macronsmall", "", "", "figuredash", "hypheninferior", "", "", "Ogoneksmall", "Ringsmall", "Cedillasmall", "", "", "", "onequarter", "onehalf", "threequarters", "questiondownsmall", "oneeighth", "threeeighths", "fiveeighths", "seveneighths", "onethird", "twothirds", "", "", "zerosuperior", "onesuperior", "twosuperior", "threesuperior", "foursuperior", "fivesuperior", "sixsuperior", "sevensuperior", "eightsuperior", "ninesuperior", "zeroinferior", "oneinferior", "twoinferior", "threeinferior", "fourinferior", "fiveinferior", "sixinferior", "seveninferior", "eightinferior", "nineinferior", "centinferior", "dollarinferior", "periodinferior", "commainferior", "Agravesmall", "Aacutesmall", "Acircumflexsmall", "Atildesmall", "Adieresissmall", "Aringsmall", "AEsmall", "Ccedillasmall", "Egravesmall", "Eacutesmall", "Ecircumflexsmall", "Edieresissmall", "Igravesmall", "Iacutesmall", "Icircumflexsmall", "Idieresissmall", "Ethsmall", "Ntildesmall", "Ogravesmall", "Oacutesmall", "Ocircumflexsmall", "Otildesmall", "Odieresissmall", "OEsmall", "Oslashsmall", "Ugravesmall", "Uacutesmall", "Ucircumflexsmall", "Udieresissmall", "Yacutesmall", "Thornsmall", "Ydieresissmall"];
@@ -18396,16 +18406,7 @@ function getEncoding(encodingName) {
       return null;
   }
 }
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "ExpertEncoding", 0, /* binding */ ExpertEncoding,
-/* harmony export */   "MacRomanEncoding", 0, /* binding */ MacRomanEncoding,
-/* harmony export */   "StandardEncoding", 0, /* binding */ StandardEncoding,
-/* harmony export */   "SymbolSetEncoding", 0, /* binding */ SymbolSetEncoding,
-/* harmony export */   "WinAnsiEncoding", 0, /* binding */ WinAnsiEncoding,
-/* harmony export */   "ZapfDingbatsEncoding", 0, /* binding */ ZapfDingbatsEncoding
-/* harmony export */ ]);
-
+;
 
 /***/ },
 
@@ -18677,7 +18678,7 @@ class BinaryCMapReader {
     return useCMap ? extend(useCMap) : cMap;
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/char_code_map.js
 var char_code_map = /*#__PURE__*/__webpack_require__(6457);
 // EXTERNAL MODULE: ./src/core/parser.js + 10 modules
@@ -19104,7 +19105,7 @@ class CMapFactory {
     throw new Error("Encoding required.");
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/fonts_utils.js
 var fonts_utils = __webpack_require__(720);
 // EXTERNAL MODULE: ./src/core/wasm_loader.js
@@ -19491,7 +19492,7 @@ function getFontSubstitution(systemFontCache, idFactory, baseFontName, standardF
   systemFontCache.set(key, substitutionInfo);
   return substitutionInfo;
 }
-
+;
 // EXTERNAL MODULE: ./src/core/glyphlist.js
 var glyphlist = __webpack_require__(8270);
 // EXTERNAL MODULE: ./src/core/metrics.js
@@ -19944,14 +19945,14 @@ async function __wbg_init(module_or_path) {
   } = await __wbg_load(await module_or_path, imports);
   return __wbg_finalize_init(instance, module);
 }
-
+;
 function initJs(instantiate) {
   if (wasm !== undefined) return wasm;
   return __wbg_finalize_init({
     exports: instantiate(__wbg_get_imports())
   }, undefined);
 }
-
+;
 ;// ./src/core/hellbox.js
 
 
@@ -20095,7 +20096,7 @@ class Hellbox {
     }
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/shared/murmurhash3.js
 var murmurhash3 = /*#__PURE__*/__webpack_require__(7651);
 // EXTERNAL MODULE: ./src/core/image.js
@@ -22008,6 +22009,7 @@ class PartialEvaluator {
       if (textContent.items.length === 0) {
         return;
       }
+      textRuns.settlePendingBreak();
       textExtraction.collect(textContent);
       textContent.items = [];
       textContent.styles = Object.create(null);
@@ -23928,7 +23930,7 @@ class EvaluatorPreprocessor {
     }
   }
 }
-
+;
 
 /***/ },
 
@@ -24033,7 +24035,7 @@ function parseMarkedContentProps(xref, contentProperties, resources) {
   }
   return null;
 }
-
+;
 
 /***/ },
 
@@ -24115,7 +24117,7 @@ class FileSpec {
     return stream.getBytes();
   }
 }
-
+;
 
 /***/ },
 
@@ -25141,7 +25143,7 @@ class StructTreeFlattener {
     });
   }
 }
-
+;
 
 /***/ },
 
@@ -26784,7 +26786,7 @@ class CFFCompiler {
     return data;
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/fonts_utils.js
 var fonts_utils = __webpack_require__(720);
 // EXTERNAL MODULE: ./src/core/unicode.js
@@ -26833,7 +26835,7 @@ function getTrickyFontNameFromTables(tables) {
   }
   return null;
 }
-
+;
 // EXTERNAL MODULE: ./src/core/to_unicode_map.js
 var to_unicode_map = __webpack_require__(2346);
 ;// ./src/core/cff_font.js
@@ -26946,7 +26948,7 @@ class CFFFont {
     }
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/char_code_map.js
 var char_code_map = /*#__PURE__*/__webpack_require__(6457);
 // EXTERNAL MODULE: ./src/core/obj_bin_transform_core.js + 1 modules
@@ -27757,7 +27759,7 @@ class FontRendererFactory {
     return new Type2Compiled(cff, cmap, font.fontMatrix);
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/metrics.js
 var core_metrics = __webpack_require__(629);
 // EXTERNAL MODULE: ./src/core/bidi.js + 1 modules
@@ -27879,7 +27881,7 @@ function pruneCompositeGlyphCycles(glyfTable, locaEntries, numGlyphs) {
   }
   return droppedGlyphs;
 }
-
+;
 // EXTERNAL MODULE: ./src/core/parser.js + 10 modules
 var parser = __webpack_require__(1440);
 ;// ./src/core/type1_parser.js
@@ -28667,7 +28669,7 @@ class Type1Parser {
     }
   }
 }
-
+;
 ;// ./src/core/type1_font.js
 
 
@@ -28977,7 +28979,7 @@ class Type1Font {
     return compiler.compile();
   }
 }
-
+;
 ;// ./src/core/fonts.js
 
 
@@ -31582,34 +31584,45 @@ class Font {
     return builder.toArray();
   }
   get spaceWidth() {
-    const possibleSpaceReplacements = ["space", "minus", "one", "i", "I"];
+    const {
+      widths,
+      toUnicode
+    } = this;
     let width;
-    for (const glyphName of possibleSpaceReplacements) {
-      if (glyphName in this.widths) {
-        width = this.widths[glyphName];
+    for (const glyphName of ["space", "minus", "one", "i", "I"]) {
+      if (glyphName in widths) {
+        width = widths[glyphName];
         break;
       }
-      const glyphsUnicodeMap = (0,glyphlist.getGlyphsUnicode)();
-      const glyphUnicode = glyphsUnicodeMap[glyphName];
-      let charcode = 0;
-      if (this.composite && this.cMap.contains(glyphUnicode)) {
-        charcode = this.cMap.lookup(glyphUnicode);
-        if (typeof charcode === "string") {
-          charcode = convertCidString(glyphUnicode, charcode);
+      const unicode = (0,glyphlist.getGlyphsUnicode)()[glyphName];
+      const cid = this.#lookupCid(unicode);
+      width = widths[cid ?? unicode];
+      let charCode = -1;
+      if (cid === undefined) {
+        if (glyphName === "space" && toUnicode instanceof to_unicode_map.ToUnicodeMap) {
+          const mapped = toUnicode.get(unicode);
+          if (!width || mapped !== " " && mapped !== unicode) {
+            charCode = toUnicode.charCodeOf(" ");
+            if (charCode === -1) {
+              charCode = toUnicode.charCodeOf(unicode);
+            }
+          }
+        } else {
+          charCode = toUnicode?.charCodeOf(unicode) ?? -1;
         }
       }
-      if (!charcode && this.toUnicode) {
-        charcode = this.toUnicode.charCodeOf(glyphUnicode);
+      if (charCode >= 0) {
+        width = widths[this.#lookupCid(charCode) ?? charCode] || width;
       }
-      if (charcode <= 0) {
-        charcode = glyphUnicode;
-      }
-      width = this.widths[charcode];
       if (width) {
         break;
       }
     }
     return (0,util.shadow)(this, "spaceWidth", width || this.defaultWidth);
+  }
+  #lookupCid(charCode) {
+    const cid = this.cMap?.lookup(charCode);
+    return typeof cid === "string" ? convertCidString(charCode, cid) : cid;
   }
   _charToGlyph(charcode, isSpace = false) {
     let glyph = this.#glyphCache.get(charcode);
@@ -31617,13 +31630,7 @@ class Font {
       return glyph;
     }
     let fontCharCode, width, operatorListId;
-    let widthCode = charcode;
-    if (this.cMap?.contains(charcode)) {
-      widthCode = this.cMap.lookup(charcode);
-      if (typeof widthCode === "string") {
-        widthCode = convertCidString(charcode, widthCode);
-      }
-    }
+    const widthCode = this.#lookupCid(charcode) ?? charcode;
     width = this.widths[widthCode];
     if (typeof width !== "number") {
       width = this.defaultWidth;
@@ -31819,7 +31826,7 @@ class ErrorFont {
     };
   }
 }
-
+;
 
 /***/ },
 
@@ -31827,7 +31834,11 @@ class ErrorFont {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   FontFlags: () => (/* binding */ FontFlags),
+/* harmony export */   MacStandardGlyphOrdering: () => (/* binding */ MacStandardGlyphOrdering),
+/* harmony export */   VERTICAL_ROTATED_CHARS: () => (/* binding */ VERTICAL_ROTATED_CHARS),
 /* harmony export */   compileType3Glyph: () => (/* binding */ compileType3Glyph),
+/* harmony export */   getVerticalPresentationForm: () => (/* binding */ getVerticalPresentationForm),
 /* harmony export */   normalizeFontName: () => (/* binding */ normalizeFontName),
 /* harmony export */   recoverGlyphName: () => (/* binding */ recoverGlyphName),
 /* harmony export */   type1FontGlyphMapping: () => (/* binding */ type1FontGlyphMapping)
@@ -32080,14 +32091,7 @@ function compileType3Glyph({
   }
   return [_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.OPS.rawFillPath, [new Float32Array(pathBuf)], new Float32Array([0, 0, width, height])];
 }
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "FontFlags", 0, /* binding */ FontFlags,
-/* harmony export */   "MacStandardGlyphOrdering", 0, /* binding */ MacStandardGlyphOrdering,
-/* harmony export */   "VERTICAL_ROTATED_CHARS", 0, /* binding */ VERTICAL_ROTATED_CHARS,
-/* harmony export */   "getVerticalPresentationForm", 0, /* binding */ getVerticalPresentationForm
-/* harmony export */ ]);
-
+;
 
 /***/ },
 
@@ -32426,7 +32430,7 @@ function isPDFFunction(v) {
   }
   return fnDict.has("FunctionType");
 }
-
+;
 
 /***/ },
 
@@ -38008,7 +38012,7 @@ class PDFImage {
     return new Uint8Array(imageBytes);
   }
 }
-
+;
 
 /***/ },
 
@@ -38322,7 +38326,7 @@ class GlobalImageCache {
     this.#decodedImages.clear();
   }
 }
-
+;
 
 /***/ },
 
@@ -38472,7 +38476,7 @@ class JpegStream extends _decode_stream_js__WEBPACK_IMPORTED_MODULE_2__.DecodeSt
     return true;
   }
 }
-
+;
 
 /***/ },
 
@@ -38603,7 +38607,7 @@ function getJpegImageInfo(data, colorTransform = -1) {
   }
   return info;
 }
-
+;
 
 /***/ },
 
@@ -39587,7 +39591,7 @@ class JpegImage {
     return data;
   }
 }
-
+;
 
 /***/ },
 
@@ -39675,7 +39679,7 @@ class JpxImage extends _wasm_image_js__WEBPACK_IMPORTED_MODULE_1__.WasmImage {
     throw new JpxError("No size marker found in JPX stream");
   }
 }
-
+;
 
 /***/ },
 
@@ -42845,7 +42849,7 @@ class NumberTree extends NameOrNumberTree {
     super(root, xref, "Nums");
   }
 }
-
+;
 
 /***/ },
 
@@ -42897,7 +42901,7 @@ class InfoUtils {
     return (0,util.shadow)(this, "encoder", new TextEncoder());
   }
 }
-
+;
 ;// ./src/core/obj_bin_transform_core.js
 
 
@@ -43105,7 +43109,7 @@ function compilePatternInfo(ir) {
 function compileFontPathInfo(path) {
   return path.slice().buffer;
 }
-
+;
 
 /***/ },
 
@@ -43226,7 +43230,7 @@ class ObjectLoader {
     await objLoader.load();
   }
 }
-
+;
 
 /***/ },
 
@@ -43318,7 +43322,7 @@ class OpenTypeFileBuilder {
     this.#tables.set(tag, data);
   }
 }
-
+;
 
 /***/ },
 
@@ -43941,7 +43945,7 @@ class CheckedOperatorList extends OperatorList {
     super.addOp(fn, args);
   }
 }
-
+;
 
 /***/ },
 
@@ -44029,7 +44033,7 @@ class Ascii85Stream extends decode_stream.DecodeStream {
     }
   }
 }
-
+;
 ;// ./src/core/ascii_hex_stream.js
 
 class AsciiHexStream extends decode_stream.DecodeStream {
@@ -44080,7 +44084,7 @@ class AsciiHexStream extends decode_stream.DecodeStream {
     this.bufferLength = bufferLength;
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/brotli_stream.js + 1 modules
 var brotli_stream = __webpack_require__(6170);
 // EXTERNAL MODULE: ./src/core/wasm_image.js
@@ -44135,7 +44139,7 @@ class JBig2CCITTFaxImage extends wasm_image.WasmImage {
     }
   }
 }
-
+;
 ;// ./src/core/ccitt_stream.js
 
 
@@ -44182,7 +44186,7 @@ class CCITTFaxStream extends decode_stream.DecodeStream {
     return this.buffer;
   }
 }
-
+;
 ;// ./src/core/flate_stream.js
 
 
@@ -44477,7 +44481,7 @@ class FlateStream extends decode_stream.DecodeStream {
     }
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/base_stream.js
 var base_stream = __webpack_require__(1834);
 ;// ./src/core/jbig2_stream.js
@@ -44534,7 +44538,7 @@ class Jbig2Stream extends decode_stream.DecodeStream {
     return this.stream.isAsync;
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/jpeg_stream.js
 var jpeg_stream = __webpack_require__(5495);
 // EXTERNAL MODULE: ./src/core/jpx.js
@@ -44576,7 +44580,7 @@ class JpxStream extends decode_stream.DecodeStream {
     return true;
   }
 }
-
+;
 ;// ./src/core/lzw_stream.js
 
 
@@ -44689,7 +44693,7 @@ class LZWStream extends decode_stream.DecodeStream {
     this.bufferLength = currentBufferLength;
   }
 }
-
+;
 ;// ./src/core/predictor_stream.js
 
 
@@ -44876,7 +44880,7 @@ class PredictorStream extends decode_stream.DecodeStream {
     this.bufferLength += rowBytes;
   }
 }
-
+;
 ;// ./src/core/run_length_stream.js
 
 class RunLengthStream extends decode_stream.DecodeStream {
@@ -44911,7 +44915,7 @@ class RunLengthStream extends decode_stream.DecodeStream {
     this.bufferLength = bufferLength;
   }
 }
-
+;
 ;// ./src/core/parser.js
 
 
@@ -45951,7 +45955,7 @@ class Linearization {
     };
   }
 }
-
+;
 
 /***/ },
 
@@ -46913,7 +46917,7 @@ function getTilingPatternIR(operatorList, dict, color, needsIsolation = true) {
   }
   return ["TilingPattern", color, operatorList, matrix, bbox, xstep, ystep, paintType, tilingType, needsIsolation];
 }
-
+;
 
 /***/ },
 
@@ -47082,7 +47086,7 @@ class Lexer {
     return Lexer.#singletons.eof;
   }
 }
-
+;
 ;// ./src/core/postscript/ast.js
 
 
@@ -47987,7 +47991,7 @@ class PSStackToTree {
     return this._checkDepth(new PsTernaryNode(cond, then, otherwise, then.valueType === otherwise.valueType ? then.valueType : PS_VALUE_TYPE.unknown));
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/shared/math_clamp.js
 var math_clamp = /*#__PURE__*/__webpack_require__(4566);
 ;// ./src/core/postscript/js_evaluator.js
@@ -48777,7 +48781,7 @@ function buildPostScriptJsFunction(source, domain, range, forceInterpreter = fal
   }
   return PSStackBasedInterpreter.build(program, domain, range);
 }
-
+;
 ;// ./src/core/postscript/wasm_compiler.js
 
 
@@ -49552,7 +49556,7 @@ function buildPostScriptWasmFunction(source, domain, range) {
     return null;
   }
 }
-
+;
 ;// ./src/core/postscript/calculator.js
 
 
@@ -49569,7 +49573,7 @@ function buildPostScriptFunction(code, domain, range, useWasm) {
   ;(0,util.warn)("Failed to compile PostScript function to wasm, falling back to JS");
   return buildPostScriptJsFunction(code, domain, range);
 }
-
+;
 
 /***/ },
 
@@ -49577,8 +49581,10 @@ function buildPostScriptFunction(code, domain, range, useWasm) {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   CIRCULAR_REF: () => (/* binding */ CIRCULAR_REF),
 /* harmony export */   Cmd: () => (/* binding */ Cmd),
 /* harmony export */   Dict: () => (/* binding */ Dict),
+/* harmony export */   EOF: () => (/* binding */ EOF),
 /* harmony export */   Name: () => (/* binding */ Name),
 /* harmony export */   Ref: () => (/* binding */ Ref),
 /* harmony export */   RefMap: () => (/* binding */ RefMap),
@@ -49899,12 +49905,7 @@ function isDict(v, type) {
 function isRefsEqual(v1, v2) {
   return v1.num === v2.num && v1.gen === v2.gen;
 }
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "CIRCULAR_REF", 0, /* binding */ CIRCULAR_REF,
-/* harmony export */   "EOF", 0, /* binding */ EOF
-/* harmony export */ ]);
-
+;
 
 /***/ },
 
@@ -50001,7 +50002,7 @@ function soundStreamToWav(stream, samples) {
   }
   return wav;
 }
-
+;
 
 /***/ },
 
@@ -50009,7 +50010,16 @@ function soundStreamToWav(stream, samples) {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   getGlyphMapForMacOrderedFonts: () => (/* binding */ getGlyphMapForMacOrderedFonts),
+/* harmony export */   getGlyphMapForStandardFonts: () => (/* binding */ getGlyphMapForStandardFonts),
+/* harmony export */   getNonStdFontMap: () => (/* binding */ getNonStdFontMap),
+/* harmony export */   getSerifFonts: () => (/* binding */ getSerifFonts),
 /* harmony export */   getStandardFontName: () => (/* binding */ getStandardFontName),
+/* harmony export */   getStdFontMap: () => (/* binding */ getStdFontMap),
+/* harmony export */   getSupplementalGlyphMapForArialBlack: () => (/* binding */ getSupplementalGlyphMapForArialBlack),
+/* harmony export */   getSupplementalGlyphMapForCalibri: () => (/* binding */ getSupplementalGlyphMapForCalibri),
+/* harmony export */   getSupplementalGlyphMapForTrebuchetMS: () => (/* binding */ getSupplementalGlyphMapForTrebuchetMS),
+/* harmony export */   getSymbolsFonts: () => (/* binding */ getSymbolsFonts),
 /* harmony export */   isKnownFontName: () => (/* binding */ isKnownFontName)
 /* harmony export */ });
 /* harmony import */ var _fonts_utils_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(720);
@@ -51006,19 +51016,7 @@ function isKnownFontName(name) {
   const fontName = (0,_fonts_utils_js__WEBPACK_IMPORTED_MODULE_0__.normalizeFontName)(name);
   return !!(getStdFontMap()[fontName] || getNonStdFontMap()[fontName] || getSerifFonts()[fontName] || getSymbolsFonts()[fontName]);
 }
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "getGlyphMapForMacOrderedFonts", 0, /* binding */ getGlyphMapForMacOrderedFonts,
-/* harmony export */   "getGlyphMapForStandardFonts", 0, /* binding */ getGlyphMapForStandardFonts,
-/* harmony export */   "getNonStdFontMap", 0, /* binding */ getNonStdFontMap,
-/* harmony export */   "getSerifFonts", 0, /* binding */ getSerifFonts,
-/* harmony export */   "getStdFontMap", 0, /* binding */ getStdFontMap,
-/* harmony export */   "getSupplementalGlyphMapForArialBlack", 0, /* binding */ getSupplementalGlyphMapForArialBlack,
-/* harmony export */   "getSupplementalGlyphMapForCalibri", 0, /* binding */ getSupplementalGlyphMapForCalibri,
-/* harmony export */   "getSupplementalGlyphMapForTrebuchetMS", 0, /* binding */ getSupplementalGlyphMapForTrebuchetMS,
-/* harmony export */   "getSymbolsFonts", 0, /* binding */ getSymbolsFonts
-/* harmony export */ ]);
-
+;
 
 /***/ },
 
@@ -51090,7 +51088,7 @@ class NullStream extends Stream {
     super(new Uint8Array(0));
   }
 }
-
+;
 
 /***/ },
 
@@ -51174,7 +51172,7 @@ function stringToPDFString(str, keepEscapeSequence = false) {
   }
   return strBuf.join("");
 }
-
+;
 
 /***/ },
 
@@ -52257,7 +52255,7 @@ class StructTreePage {
     return root;
   }
 }
-
+;
 
 /***/ },
 
@@ -53046,7 +53044,7 @@ class TextLayerFonts {
     };
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/string_utils.js
 var string_utils = __webpack_require__(5389);
 ;// ./src/core/text_extraction.js
@@ -53054,7 +53052,8 @@ var string_utils = __webpack_require__(5389);
 
 
 
-const SIMPLE_TEXT = /^[ 0-9\u30fc\uff10-\uff19\uff70\p{sc=Latin}\p{sc=Greek}\p{sc=Cyrillic}\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{Mn}\p{P}\p{Sc}\p{Sm}\p{Sk}]+$/u;
+const SIMPLE_ASCII = /^[\x20-\x7e]+$/;
+const SIMPLE_TEXT = /^[[ \p{scx=Latin}\p{scx=Greek}\p{scx=Cyrillic}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}[\p{scx=Common}&&[\p{L}\p{N}]]\p{Mn}\p{P}\p{S}]--[\p{Emoji_Presentation}\p{Variation_Selector}]]+$/v;
 const SIMPLE_RTL_TEXT = /^[ \ufb50-\ufdff\ufe70-\ufefc\p{sc=Hebr}\p{Mn}\p{P}]+$/u;
 const MIN_SPACE_GAP = 30;
 const MIN_CSS_SPACING = 1 / 160;
@@ -53093,6 +53092,9 @@ function getSpaceThreshold(spaceWidth, leftAdvance, rightAdvance) {
     return TYPE3_SPACE_FACTOR * (Math.min(left, right) || left || right) || MIN_SPACE_THRESHOLD;
   }
   return Math.max(MIN_SPACE_THRESHOLD, Math.min(spaceWidth || 0, MAX_SPACE_WIDTH) / 2);
+}
+function isVisibleSpace(gap, charSpacing) {
+  return charSpacing >= 0 || gap > MIN_SPACE_THRESHOLD;
 }
 function hasSameAxes(left, right) {
   return left[0] === right[0] && left[1] === right[1] && left[2] === right[2] && left[3] === right[3];
@@ -53202,6 +53204,7 @@ class TextRuns {
   #prevTextRise = null;
   #space = false;
   #trackingStart = false;
+  #pendingBreak = null;
   constructor(emit) {
     this.#emit = emit;
   }
@@ -53241,7 +53244,8 @@ class TextRuns {
     if (!scale || !Number.isFinite(scale)) {
       return;
     }
-    let leadingSpace = null;
+    let leadingSpace = null,
+      pendingTolerance = 0;
     const prevRun = this.#prevRun;
     if (prevRun && prevRun.vertical !== vertical) {
       this.reset();
@@ -53259,10 +53263,11 @@ class TextRuns {
       const baselineLength = 1000 * prevScale;
       const along = ((x - prevTransform[4]) * pa + (y - prevTransform[5]) * pb) / baselineLength;
       const lineShift = getLineShift(prevTransform, prevTextRise, transform, textRise, pa, pb, baselineLength);
+      const shift = Math.abs(lineShift);
       const height = Math.hypot(prevTransform[2 - axis], prevTransform[3 - axis]);
       const run = this.#run;
       const sameFontAndAxes = prevFontName === fontName && hasSameAxes(transform, prevTransform);
-      if (run && sameFontAndAxes && !this.#space && Math.abs(lineShift) <= height && isZeroWidth(unicode)) {
+      if (run && sameFontAndAxes && !this.#space && shift <= height && isZeroWidth(unicode)) {
         base.unicode += unicode;
         base.advance += advance;
         base.charSpacing += charSpacing;
@@ -53270,12 +53275,20 @@ class TextRuns {
       }
       const gap = along / prevScale - base.advance;
       const backwards = along < -POSITION_TOLERANCE || gap + 1e-6 < Math.min(base.charSpacing, 0) - MAX_GLYPH_OVERLAP;
-      const newLine = Math.abs(lineShift) > height * (backwards ? 0.5 : 1);
-      if (newLine) {
+      const pending = this.#pendingBreak;
+      const returnsToLine = pending && Math.abs(getLineShift(pending.transform, pending.textRise, transform, textRise, pending.transform[0], pending.transform[1], 1000 * pending.before.scale)) < pending.tolerance;
+      if (returnsToLine) {
+        this.#pendingBreak = null;
+      }
+      if (!returnsToLine && shift > height * (backwards ? 0.5 : 1)) {
         this.flush(true);
       } else if (!run || !sameFontAndAxes || backwards || Math.abs((y - run.transform[5]) * pa - (x - run.transform[4]) * pb) > baselineLength * 0.25) {
         this.flush();
-        if (!backwards && a * pa + b * pb > 0 && (this.#space && gap > MIN_SPACE_GAP || gap - base.charSpacing > getSpaceThreshold(prevSpaceWidth, base.advance, advance))) {
+        if (!vertical && !returnsToLine && !backwards && !prevRun.hasEOL && lineShift * (pa * prevTransform[3] - pb * prevTransform[2]) < 0 && shift > Math.hypot(transform[2], transform[3])) {
+          this.settlePendingBreak();
+          pendingTolerance = shift / 2;
+        }
+        if (!backwards && a * pa + b * pb > 0 && (this.#space && gap > MIN_SPACE_GAP || gap - base.charSpacing > getSpaceThreshold(prevSpaceWidth, base.advance, advance) && isVisibleSpace(gap, base.charSpacing))) {
           leadingSpace = makeSpaceItem(prevTransform, base.advance, gap * prevScale, prevFontName, vertical ? "ttb" : "ltr");
         }
       }
@@ -53292,6 +53305,15 @@ class TextRuns {
       isActualText: false,
       hasEOL: false
     };
+    if (pendingTolerance) {
+      this.#pendingBreak = {
+        before: prevRun,
+        after: this.#run,
+        transform: this.#prevTransform.slice(),
+        textRise: this.#prevTextRise,
+        tolerance: pendingTolerance
+      };
+    }
     const {
       glyphs,
       transform: start
@@ -53330,7 +53352,18 @@ class TextRuns {
       this.flush(true);
     }
   }
+  settlePendingBreak() {
+    const pending = this.#pendingBreak;
+    if (pending) {
+      pending.before.hasEOL = true;
+      pending.after.leadingSpace = null;
+      this.#pendingBreak = null;
+    }
+  }
   flush(hasEOL = false) {
+    if (hasEOL) {
+      this.settlePendingBreak();
+    }
     const run = this.#run;
     if (run) {
       run.hasEOL = hasEOL;
@@ -53353,6 +53386,7 @@ class TextRuns {
     }
   }
   reset() {
+    this.settlePendingBreak();
     this.flush();
     this.#prevRun = this.#prevGlyph = null;
     this.#space = false;
@@ -53425,7 +53459,7 @@ function inferSpaces({
       const pairTracking = i === start ? 0 : tracking;
       const adjustedGap = gap - left.charSpacing - pairTracking;
       const threshold = getSpaceThreshold(spaceWidth, left.advance, right.advance);
-      right.space = right.space ? gap > MIN_SPACE_GAP : adjustedGap > (pairTracking > 0 ? 0.8 : 1) * threshold;
+      right.space = right.space ? gap > MIN_SPACE_GAP : adjustedGap > (pairTracking > 0 ? 0.8 : 1) * threshold && isVisibleSpace(gap, left.charSpacing);
       if (!fonts) {
         continue;
       }
@@ -53471,7 +53505,7 @@ function hasSimpleGlyphOrder({
   str,
   dir
 }, parts, visualText) {
-  return dir === "rtl" ? SIMPLE_RTL_TEXT.test(str) && str === parts.toReversed().join("") : SIMPLE_TEXT.test(str) && str === visualText;
+  return dir === "rtl" ? SIMPLE_RTL_TEXT.test(str) && str === parts.toReversed().join("") : (SIMPLE_ASCII.test(str) || SIMPLE_TEXT.test(str)) && str === visualText;
 }
 function widthFittedItem(item, metrics, visualText) {
   const {
@@ -54140,7 +54174,7 @@ class TextExtraction {
     return items.filter(Boolean);
   }
 }
-
+;
 
 /***/ },
 
@@ -54208,7 +54242,7 @@ class IdentityToUnicodeMap {
     ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Should not call amend()");
   }
 }
-
+;
 
 /***/ },
 
@@ -54331,7 +54365,7 @@ function getCharUnicodeCategory(char) {
 function clearUnicodeCaches() {
   CategoryCache.clear();
 }
-
+;
 
 /***/ },
 
@@ -54387,7 +54421,7 @@ class WasmImage {
     ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `decode` called");
   }
 }
-
+;
 
 /***/ },
 
@@ -54513,7 +54547,7 @@ class WasmLoader {
     return false;
   }
 }
-
+;
 
 /***/ },
 
@@ -54981,7 +55015,7 @@ async function incrementalUpdate({
   }
   return array;
 }
-
+;
 
 /***/ },
 
@@ -55263,7 +55297,7 @@ function checkDimensions(node, space) {
       return true;
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/xfa/xfa_object.js
 var xfa_object = __webpack_require__(7485);
 // EXTERNAL MODULE: ./src/core/xfa/utils.js
@@ -60114,7 +60148,7 @@ class TemplateNamespace {
     return new Variables(attrs);
   }
 }
-
+;
 ;// ./src/core/xfa/bind.js
 
 
@@ -60532,7 +60566,7 @@ class Binder {
     uselessNodes.forEach(node => node[symbol_utils.$getParent]()[symbol_utils.$removeChild](node));
   }
 }
-
+;
 ;// ./src/core/xfa/data.js
 
 class DataHandler {
@@ -60581,7 +60615,7 @@ class DataHandler {
     return buf.join("");
   }
 }
-
+;
 ;// ./src/core/xfa/config.js
 
 
@@ -62002,7 +62036,7 @@ class ConfigNamespace {
     return new Zpl(attrs);
   }
 }
-
+;
 ;// ./src/core/xfa/connection_set.js
 
 
@@ -62160,7 +62194,7 @@ class ConnectionSetNamespace {
     return new XsdConnection(attrs);
   }
 }
-
+;
 ;// ./src/core/xfa/datasets.js
 
 
@@ -62199,7 +62233,7 @@ class DatasetsNamespace {
     return new datasets_Data(attributes);
   }
 }
-
+;
 ;// ./src/core/xfa/locale_set.js
 
 
@@ -62444,7 +62478,7 @@ class LocaleSetNamespace {
     return new TypeFaces(attrs);
   }
 }
-
+;
 ;// ./src/core/xfa/signature.js
 
 
@@ -62462,7 +62496,7 @@ class SignatureNamespace {
     return new signature_Signature(attributes);
   }
 }
-
+;
 ;// ./src/core/xfa/stylesheet.js
 
 
@@ -62480,7 +62514,7 @@ class StylesheetNamespace {
     return new Stylesheet(attributes);
   }
 }
-
+;
 ;// ./src/core/xfa/xdp.js
 
 
@@ -62511,7 +62545,7 @@ class XdpNamespace {
     return new xdp_Xdp(attributes);
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/xfa/xhtml.js
 var xhtml = __webpack_require__(407);
 ;// ./src/core/xfa/setup.js
@@ -62550,7 +62584,7 @@ class XFAParser extends parser_base.XFAParserBase {
     });
   }
 }
-
+;
 ;// ./src/core/xfa_font_widths.js
 const XfaFontCodePoints = [32, 95, 161, 12, 174, 210, 402, 1, 506, 6, 536, 4, 710, 2, 713, 1, 728, 6, 900, 7, 908, 1, 910, 20, 931, 44, 1024, 96, 1138, 2, 1168, 2, 7808, 6, 7922, 2, 8208, 2, 8211, 3, 8215, 8, 8224, 3, 8230, 1, 8240, 1, 8242, 2, 8249, 2, 8252, 1, 8254, 1, 8260, 1, 8319, 1, 8355, 2, 8359, 1, 8364, 1, 8453, 1, 8467, 1, 8470, 1, 8482, 1, 8486, 1, 8494, 1, 8539, 4, 8592, 6, 8616, 1, 8706, 1, 8710, 1, 8719, 1, 8721, 2, 8730, 1, 8734, 2, 8745, 1, 8747, 1, 8776, 1, 8800, 2, 8804, 2, 8962, 1, 8976, 1, 8992, 2, 9472, 1, 9474, 1, 9484, 1, 9488, 1, 9492, 1, 9496, 1, 9500, 1, 9508, 1, 9516, 1, 9524, 1, 9532, 1, 9552, 29, 9600, 1, 9604, 1, 9608, 1, 9612, 1, 9616, 4, 9632, 2, 9642, 3, 9650, 1, 9658, 1, 9660, 1, 9668, 1, 9674, 2, 9679, 1, 9688, 2, 9702, 1, 9786, 3, 9792, 1, 9794, 1, 9824, 1, 9827, 1, 9829, 2, 9834, 3, 61441, 2, 61445, 1];
 const ArialRegularWidths = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 737, 552, 400, 549, 333, 333, 333, 576, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 549, 611, 556, 556, 556, 556, 500, 556, 500, 667, 556, 667, 556, 667, 556, 722, 500, 722, 500, 722, 500, 722, 500, 722, 615, 722, 556, 667, 556, 667, 556, 667, 556, 667, 556, 667, 556, 778, 556, 778, 556, 778, 556, 778, 556, 722, 556, 722, 556, 278, 278, 278, 278, 278, 278, 278, 222, 278, 278, 735, 444, 500, 222, 667, 500, 500, 556, 222, 556, 222, 556, 292, 556, 334, 556, 222, 722, 556, 722, 556, 722, 556, 604, 723, 556, 778, 556, 778, 556, 778, 556, 1000, 944, 722, 333, 722, 333, 722, 333, 667, 500, 667, 500, 667, 500, 667, 500, 611, 278, 611, 375, 611, 278, 722, 556, 722, 556, 722, 556, 722, 556, 722, 556, 722, 556, 944, 722, 667, 500, 667, 611, 500, 611, 500, 611, 500, 222, 556, 667, 556, 1000, 889, 778, 611, 667, 500, 611, 278, 333, 333, 333, 333, 333, 333, 333, 333, 333, 333, 333, 667, 278, 784, 838, 384, 774, 855, 752, 222, 667, 667, 551, 668, 667, 611, 722, 778, 278, 667, 668, 833, 722, 650, 778, 722, 667, 618, 611, 667, 798, 667, 835, 748, 278, 667, 578, 446, 556, 222, 547, 578, 575, 500, 557, 446, 441, 556, 556, 222, 500, 500, 576, 500, 448, 556, 690, 569, 482, 617, 395, 547, 648, 525, 713, 781, 222, 547, 556, 547, 781, 667, 667, 865, 542, 719, 667, 278, 278, 500, 1057, 1010, 854, 583, 722, 635, 719, 667, 656, 667, 542, 677, 667, 923, 604, 719, 719, 583, 656, 833, 722, 778, 719, 667, 722, 611, 635, 760, 667, 740, 667, 917, 938, 792, 885, 656, 719, 1010, 722, 556, 573, 531, 365, 583, 556, 669, 458, 559, 559, 438, 583, 688, 552, 556, 542, 556, 500, 458, 500, 823, 500, 573, 521, 802, 823, 625, 719, 521, 510, 750, 542, 556, 556, 556, 365, 510, 500, 222, 278, 222, 906, 812, 556, 438, 559, 500, 552, 778, 556, 489, 411, 944, 722, 944, 722, 944, 722, 667, 500, 333, 333, 556, 1000, 1000, 552, 222, 222, 222, 222, 333, 333, 333, 556, 556, 350, 1000, 1000, 188, 354, 333, 333, 500, 333, 167, 365, 556, 556, 1094, 556, 885, 323, 1073, 1000, 768, 600, 834, 834, 834, 834, 1000, 500, 1000, 500, 1000, 500, 500, 494, 612, 823, 713, 584, 549, 713, 979, 719, 274, 549, 549, 583, 549, 549, 604, 584, 604, 604, 708, 625, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 708, 729, 604, 604, 354, 354, 1000, 990, 990, 990, 990, 494, 604, 604, 604, 604, 354, 1021, 1052, 917, 750, 750, 531, 656, 594, 510, 500, 750, 750, 500, 500, 333];
@@ -62653,7 +62687,7 @@ function getXfaFontDict(name) {
   dict.set("CIDSystemInfo", systemInfo);
   return dict;
 }
-
+;
 ;// ./src/core/xfa/factory.js
 
 
@@ -62751,7 +62785,7 @@ class XFAFactory {
     return !data.get("/xdp:xdp") ? data.get("xdp:xdp") : data.values().join("");
   }
 }
-
+;
 
 
 /***/ },
@@ -62905,7 +62939,7 @@ function getMetrics(xfaFont, real = false) {
     lineNoGap: Math.max(1, lineHeight - lineGap) * size
   };
 }
-
+;
 
 /***/ },
 
@@ -63146,7 +63180,7 @@ class TextMeasure {
     };
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/xfa/xfa_object.js
 var xfa_object = __webpack_require__(7485);
 ;// ./src/core/xfa/html_utils.js
@@ -63653,7 +63687,7 @@ function fixURL(str) {
   });
   return absoluteUrl ? absoluteUrl.href : null;
 }
-
+;
 
 /***/ },
 
@@ -63762,7 +63796,7 @@ class UnknownNamespace {
     return new xfa_object.XmlObject(this.namespaceId, name, attributes);
   }
 }
-
+;
 ;// ./src/core/xfa/builder.js
 
 
@@ -63900,7 +63934,7 @@ class Builder {
     }
   }
 }
-
+;
 ;// ./src/core/xfa/parser_base.js
 
 
@@ -64054,7 +64088,7 @@ class XFAParserBase extends xml_parser.XMLParserBase {
     this._errorCode = code;
   }
 }
-
+;
 
 /***/ },
 
@@ -64109,7 +64143,7 @@ function getRichTextAsHtml(rc) {
   }
   return null;
 }
-
+;
 
 /***/ },
 
@@ -64340,7 +64374,7 @@ function createDataNode(root, container, expr) {
   }
   return null;
 }
-
+;
 
 /***/ },
 
@@ -64692,7 +64726,7 @@ class HTMLResult {
     return new HTMLResult(true, html, bbox, null);
   }
 }
-
+;
 
 /***/ },
 
@@ -65493,7 +65527,7 @@ class Option10 extends IntegerObject {
     super(nsId, name, 1, n => n === 0);
   }
 }
-
+;
 
 /***/ },
 
@@ -65894,7 +65928,7 @@ class XhtmlNamespace {
     return new Ul(attributes);
   }
 }
-
+;
 
 /***/ },
 
@@ -66319,7 +66353,7 @@ class SimpleXMLParser extends XMLParserBase {
     this._errorCode = code;
   }
 }
-
+;
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
 /* harmony export */   "XMLParserErrorCode", 0, /* binding */ XMLParserErrorCode
 /* harmony export */ ]);
@@ -66331,6 +66365,7 @@ class SimpleXMLParser extends XMLParserBase {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   CONTROL_CHAR_REGEXP: () => (/* binding */ CONTROL_CHAR_REGEXP),
 /* harmony export */   serializeFontFamily: () => (/* binding */ serializeFontFamily)
 /* harmony export */ });
 const CONTROL_CHAR_REGEXP = /\p{Cc}/u;
@@ -66360,11 +66395,7 @@ function serializeFontFamily(fontFamily) {
   const escaped = fontFamily.replaceAll(/["\\\p{Cc}]/gu, char => char === `"` || char === "\\" ? `\\${char}` : `\\${char.codePointAt(0).toString(16)} `);
   return `"${escaped}"`;
 }
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "CONTROL_CHAR_REGEXP", 0, /* binding */ CONTROL_CHAR_REGEXP
-/* harmony export */ ]);
-
+;
 
 /***/ },
 
@@ -66489,7 +66520,7 @@ function grayToRGBA(src, dest) {
     }
   }
 }
-
+;
 
 /***/ },
 
@@ -66502,7 +66533,7 @@ function grayToRGBA(src, dest) {
 function MathClamp(v, min, max) {
   return Math.min(Math.max(v, min), max);
 }
-
+;
 
 /***/ },
 
@@ -66603,7 +66634,7 @@ class MurmurHash3_64 {
     return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
   }
 }
-
+;
 
 /***/ },
 
@@ -66612,11 +66643,37 @@ class MurmurHash3_64 {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   AbortException: () => (/* binding */ AbortException),
+/* harmony export */   AnnotationActionEventType: () => (/* binding */ AnnotationActionEventType),
+/* harmony export */   AnnotationBorderStyleType: () => (/* binding */ AnnotationBorderStyleType),
+/* harmony export */   AnnotationEditorPrefix: () => (/* binding */ AnnotationEditorPrefix),
+/* harmony export */   AnnotationEditorType: () => (/* binding */ AnnotationEditorType),
+/* harmony export */   AnnotationFieldFlag: () => (/* binding */ AnnotationFieldFlag),
+/* harmony export */   AnnotationFlag: () => (/* binding */ AnnotationFlag),
+/* harmony export */   AnnotationPrefix: () => (/* binding */ AnnotationPrefix),
+/* harmony export */   AnnotationRenditionOperation: () => (/* binding */ AnnotationRenditionOperation),
+/* harmony export */   AnnotationReplyType: () => (/* binding */ AnnotationReplyType),
+/* harmony export */   AnnotationType: () => (/* binding */ AnnotationType),
+/* harmony export */   BASELINE_FACTOR: () => (/* binding */ BASELINE_FACTOR),
+/* harmony export */   BBOX_INIT: () => (/* binding */ BBOX_INIT),
+/* harmony export */   BaseException: () => (/* binding */ BaseException),
+/* harmony export */   DocumentActionEventType: () => (/* binding */ DocumentActionEventType),
+/* harmony export */   DrawOPS: () => (/* binding */ DrawOPS),
+/* harmony export */   F32_BBOX_INIT: () => (/* binding */ F32_BBOX_INIT),
+/* harmony export */   FONT_IDENTITY_MATRIX: () => (/* binding */ FONT_IDENTITY_MATRIX),
 /* harmony export */   FeatureTest: () => (/* binding */ FeatureTest),
 /* harmony export */   FormatError: () => (/* binding */ FormatError),
+/* harmony export */   ImageKind: () => (/* binding */ ImageKind),
 /* harmony export */   InvalidPDFException: () => (/* binding */ InvalidPDFException),
+/* harmony export */   MeshFigureType: () => (/* binding */ MeshFigureType),
+/* harmony export */   OPS: () => (/* binding */ OPS),
+/* harmony export */   PageActionEventType: () => (/* binding */ PageActionEventType),
 /* harmony export */   PasswordException: () => (/* binding */ PasswordException),
+/* harmony export */   PasswordResponses: () => (/* binding */ PasswordResponses),
+/* harmony export */   PermissionFlag: () => (/* binding */ PermissionFlag),
+/* harmony export */   RenderingIntentFlag: () => (/* binding */ RenderingIntentFlag),
 /* harmony export */   ResponseException: () => (/* binding */ ResponseException),
+/* harmony export */   SVG_NS: () => (/* binding */ SVG_NS),
+/* harmony export */   TextRenderingMode: () => (/* binding */ TextRenderingMode),
 /* harmony export */   UnknownErrorException: () => (/* binding */ UnknownErrorException),
 /* harmony export */   Util: () => (/* binding */ Util),
 /* harmony export */   _isValidExplicitDest: () => (/* binding */ _isValidExplicitDest),
@@ -66626,6 +66683,11 @@ class MurmurHash3_64 {
 /* harmony export */   createValidAbsoluteUrl: () => (/* binding */ createValidAbsoluteUrl),
 /* harmony export */   info: () => (/* binding */ info),
 /* harmony export */   isArrayEqual: () => (/* binding */ isArrayEqual),
+/* harmony export */   isNodeJS: () => (/* binding */ isNodeJS),
+/* harmony export */   makeArr: () => (/* binding */ makeArr),
+/* harmony export */   makeMap: () => (/* binding */ makeMap),
+/* harmony export */   makeObj: () => (/* binding */ makeObj),
+/* harmony export */   makeSet: () => (/* binding */ makeSet),
 /* harmony export */   noopFn: () => (/* binding */ noopFn),
 /* harmony export */   normalizeUnicode: () => (/* binding */ normalizeUnicode),
 /* harmony export */   setVerbosityLevel: () => (/* binding */ setVerbosityLevel),
@@ -67430,41 +67492,7 @@ if (typeof Iterator.prototype.join !== "function") {
     return [...this].join(separator);
   };
 }
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "AnnotationActionEventType", 0, /* binding */ AnnotationActionEventType,
-/* harmony export */   "AnnotationBorderStyleType", 0, /* binding */ AnnotationBorderStyleType,
-/* harmony export */   "AnnotationEditorPrefix", 0, /* binding */ AnnotationEditorPrefix,
-/* harmony export */   "AnnotationEditorType", 0, /* binding */ AnnotationEditorType,
-/* harmony export */   "AnnotationFieldFlag", 0, /* binding */ AnnotationFieldFlag,
-/* harmony export */   "AnnotationFlag", 0, /* binding */ AnnotationFlag,
-/* harmony export */   "AnnotationPrefix", 0, /* binding */ AnnotationPrefix,
-/* harmony export */   "AnnotationRenditionOperation", 0, /* binding */ AnnotationRenditionOperation,
-/* harmony export */   "AnnotationReplyType", 0, /* binding */ AnnotationReplyType,
-/* harmony export */   "AnnotationType", 0, /* binding */ AnnotationType,
-/* harmony export */   "BASELINE_FACTOR", 0, /* binding */ BASELINE_FACTOR,
-/* harmony export */   "BBOX_INIT", 0, /* binding */ BBOX_INIT,
-/* harmony export */   "BaseException", 0, /* binding */ BaseException,
-/* harmony export */   "DocumentActionEventType", 0, /* binding */ DocumentActionEventType,
-/* harmony export */   "DrawOPS", 0, /* binding */ DrawOPS,
-/* harmony export */   "F32_BBOX_INIT", 0, /* binding */ F32_BBOX_INIT,
-/* harmony export */   "FONT_IDENTITY_MATRIX", 0, /* binding */ FONT_IDENTITY_MATRIX,
-/* harmony export */   "ImageKind", 0, /* binding */ ImageKind,
-/* harmony export */   "MeshFigureType", 0, /* binding */ MeshFigureType,
-/* harmony export */   "OPS", 0, /* binding */ OPS,
-/* harmony export */   "PageActionEventType", 0, /* binding */ PageActionEventType,
-/* harmony export */   "PasswordResponses", 0, /* binding */ PasswordResponses,
-/* harmony export */   "PermissionFlag", 0, /* binding */ PermissionFlag,
-/* harmony export */   "RenderingIntentFlag", 0, /* binding */ RenderingIntentFlag,
-/* harmony export */   "SVG_NS", 0, /* binding */ SVG_NS,
-/* harmony export */   "TextRenderingMode", 0, /* binding */ TextRenderingMode,
-/* harmony export */   "isNodeJS", 0, /* binding */ isNodeJS,
-/* harmony export */   "makeArr", 0, /* binding */ makeArr,
-/* harmony export */   "makeMap", 0, /* binding */ makeMap,
-/* harmony export */   "makeObj", 0, /* binding */ makeObj,
-/* harmony export */   "makeSet", 0, /* binding */ makeSet
-/* harmony export */ ]);
-
+;
 
 /***/ }
 
@@ -67503,7 +67531,7 @@ if (typeof Iterator.prototype.join !== "function") {
 /******/ 		while(i < definition.length) {
 /******/ 			var key = definition[i++];
 /******/ 			var binding = definition[i++];
-/******/ 			var descriptor = binding === 0 ? { enumerable: true, value: definition[i++] } : { enumerable: true, get: binding };
+/******/ 			var descriptor = binding ? { enumerable: true, get: binding } : { enumerable: true, value: definition[i++] };
 /******/ 			if(!__webpack_require__.o(exports, key)) Object.defineProperty(exports, key, descriptor);
 /******/ 		}
 /******/ 	} else {
@@ -67521,8 +67549,7 @@ if (typeof Iterator.prototype.join !== "function") {
 /******/ /* webpack/runtime/make namespace object */
 /******/ // define __esModule on exports
 /******/ __webpack_require__.r = (exports) => {
-/******/ 	Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
-/******/ 	Object.defineProperty(exports, '__esModule', { value: true });
+/******/ 	Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } });
 /******/ };
 /******/ 
 /************************************************************************/
@@ -67917,7 +67944,7 @@ class ChunkedStreamManager {
     this.#loadedStreamCapability.reject(reason);
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/shared/image_utils.js
 var image_utils = __webpack_require__(8609);
 ;// ./src/core/image_resizer.js
@@ -68302,7 +68329,7 @@ class ImageResizer {
     return bmpData;
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/document.js + 3 modules
 var core_document = __webpack_require__(2689);
 ;// ./src/core/pdf_manager.js
@@ -68455,7 +68482,7 @@ class NetworkPdfManager extends BasePdfManager {
     this.streamManager.abort(reason);
   }
 }
-
+;
 ;// ./src/shared/message_handler.js
 
 const CallbackKind = {
@@ -68862,7 +68889,7 @@ class MessageHandler {
     this.#messageAC = null;
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/annotation.js + 2 modules
 var annotation = __webpack_require__(3738);
 // EXTERNAL MODULE: ./src/core/cleanup_helper.js
@@ -68954,7 +68981,7 @@ class BasePDFStreamRangeReader {
     ;(0,util.unreachable)("Abstract method `cancel` called");
   }
 }
-
+;
 ;// ./src/core/worker_stream.js
 
 
@@ -69029,7 +69056,7 @@ class PDFWorkerStreamRangeReader extends BasePDFStreamRangeReader {
     this._reader.cancel(reason).catch(util.noopFn);
   }
 }
-
+;
 // EXTERNAL MODULE: ./src/core/string_utils.js
 var string_utils = __webpack_require__(5389);
 // EXTERNAL MODULE: ./src/core/struct_tree.js
@@ -69912,7 +69939,7 @@ class WorkerMessageHandler {
     handler.send("ready", testObj, [testObj.buffer]);
   }
 }
-
+;
 ;// ./src/pdf.worker.js
 
 globalThis.pdfjsWorker = {
