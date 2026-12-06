@@ -7,7 +7,7 @@
     "abseil": {
       "repo": "https://github.com/abseil/abseil-cpp.git",
       "ref": "HEAD",
-      "commit": "5641b0393e9d590ec1375366f1c77242c7ba7d37"
+      "commit": "7a776b01713f53c96e0100da205e4b1d33a987a2"
     },
     "fast_float": {
       "repo": "https://github.com/fastfloat/fast_float.git",
@@ -25,5 +25,5 @@
       "commit": "7405aa53aa63227880d60ab5102b91ca486da553"
     }
   },
-  "fingerprint": "pdfium=9469fd74d12d2ed03cbbf600962d95cb032bf7b9;fast_float=7b546290044a3ad1f44ca7a36f42356048cc4f57;abseil=5641b0393e9d590ec1375366f1c77242c7ba7d37;dragonbox=beeeef91cf6fef89a4d4ba5e95d47ca64ccb3a44;highway=7405aa53aa63227880d60ab5102b91ca486da553"
+  "fingerprint": "pdfium=9469fd74d12d2ed03cbbf600962d95cb032bf7b9;fast_float=7b546290044a3ad1f44ca7a36f42356048cc4f57;abseil=7a776b01713f53c96e0100da205e4b1d33a987a2;dragonbox=beeeef91cf6fef89a4d4ba5e95d47ca64ccb3a44;highway=7405aa53aa63227880d60ab5102b91ca486da553"
 }
