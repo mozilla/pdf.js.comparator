@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 7c583ba
+ * pdfjsBuild = 8a3960b
  */
 /******/ var __webpack_modules__ = ({
 
@@ -21995,7 +21995,7 @@ class PartialEvaluator {
               transform[1] = -transform[1];
             }
             if (actualText) {
-              actualText.addGlyph(loadedName, transform, rise, extent, charSpacingUnits, spaceWidth, vertical);
+              actualText.addGlyph(loadedName, transform, rise, extent, charSpacingUnits, spaceWidth, vertical, isWhitespace);
             } else {
               textRuns.addGlyph(loadedName, transform, rise, unicode, glyph.isUnicodeVisual, extent, charSpacingUnits, spaceWidth, vertical);
               textLayerFonts?.addGlyph(font, unicode, extent);
@@ -53195,6 +53195,7 @@ function createActualTextState() {
 }
 class ActualText {
   #first = null;
+  #firstIsWhitespace = false;
   #positions;
   #start = 0;
   #end = 0;
@@ -53208,7 +53209,7 @@ class ActualText {
       centers: []
     } : null;
   }
-  addGlyph(fontName, transform, rise, advance, charSpacing, spaceWidth, vertical) {
+  addGlyph(fontName, transform, rise, advance, charSpacing, spaceWidth, vertical, isWhitespace) {
     const axis = vertical ? 2 : 0;
     const sign = vertical ? -1 : 1;
     const a = sign * transform[axis],
@@ -53229,7 +53230,7 @@ class ActualText {
       }
     }
     const first = this.#first;
-    if (!first) {
+    if (!first || this.#firstIsWhitespace && !isWhitespace) {
       this.#first = {
         fontName,
         transform: transform.slice(),
@@ -53243,6 +53244,8 @@ class ActualText {
         vertical,
         charSpacing
       };
+      this.#firstIsWhitespace = isWhitespace;
+      this.#start = 0;
       this.#end = Math.max(0, advance);
       return;
     }
