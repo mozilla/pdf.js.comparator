@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 6362f67
+ * pdfjsBuild = 7c583ba
  */
 /******/ var __webpack_modules__ = ({
 
@@ -22681,7 +22681,7 @@ class PartialEvaluator {
       if (Array.isArray(widths)) {
         for (let i = 0, ii = widths.length; i < ii; i++) {
           let start = xref.fetchIfRef(widths[i++]);
-          if (!Number.isInteger(start)) {
+          if (!Number.isSafeInteger(start)) {
             break;
           }
           const code = xref.fetchIfRef(widths[i]);
@@ -22693,7 +22693,7 @@ class PartialEvaluator {
               }
               start++;
             }
-          } else if (Number.isInteger(code)) {
+          } else if (Number.isSafeInteger(code)) {
             const width = xref.fetchIfRef(widths[++i]);
             if (typeof width !== "number") {
               continue;
@@ -22714,7 +22714,7 @@ class PartialEvaluator {
         if (Array.isArray(vmetrics)) {
           for (let i = 0, ii = vmetrics.length; i < ii; i++) {
             let start = xref.fetchIfRef(vmetrics[i++]);
-            if (!Number.isInteger(start)) {
+            if (!Number.isSafeInteger(start)) {
               break;
             }
             const code = xref.fetchIfRef(vmetrics[i]);
@@ -22726,7 +22726,7 @@ class PartialEvaluator {
                 }
                 start++;
               }
-            } else if (Number.isInteger(code)) {
+            } else if (Number.isSafeInteger(code)) {
               const vmetric = [xref.fetchIfRef(vmetrics[++i]), xref.fetchIfRef(vmetrics[++i]), xref.fetchIfRef(vmetrics[++i])];
               if (!(0,core_utils.isNumberArray)(vmetric, null)) {
                 continue;
