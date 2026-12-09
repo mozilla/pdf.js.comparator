@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = c1e4e22
+ * pdfjsBuild = e7e12d5
  */
 /******/ var __webpack_modules__ = ({
 
@@ -10789,6 +10789,8 @@ class ColorSpaceUtils {
       objId = cs.toString();
     } else if (cs instanceof primitives.Dict) {
       objId = cs.objId;
+    } else if (cs instanceof primitives.Name) {
+      objId = `name_${cs.name}`;
     }
     if (objId) {
       if (seenObjId.has(objId)) {
@@ -10815,15 +10817,13 @@ class ColorSpaceUtils {
         default:
           if (resources instanceof primitives.Dict) {
             const colorSpaces = resources.get("ColorSpace");
-            if (colorSpaces instanceof primitives.Dict) {
-              const resourcesCS = colorSpaces.get(cs.name);
-              if (resourcesCS) {
-                if (resourcesCS instanceof primitives.Name) {
-                  return this.#parse(resourcesCS, options);
-                }
-                cs = resourcesCS;
-                break;
+            const resourcesCS = colorSpaces instanceof primitives.Dict && colorSpaces.get(cs.name);
+            if (resourcesCS) {
+              if (resourcesCS instanceof primitives.Name) {
+                return this.#parse(resourcesCS, options);
               }
+              cs = resourcesCS;
+              break;
             }
           }
           ;(0,util.warn)(`Unrecognized ColorSpace: ${cs.name}`);
@@ -10859,11 +10859,9 @@ class ColorSpaceUtils {
         case "ICCBased":
           const isRef = cs[1] instanceof primitives.Ref;
           const useIcc = await IccColorSpace.load(xref.pdfManager?.binaryDataContext);
-          if (isRef) {
-            const cachedCS = globalColorSpaceCache.getByRef(cs[1]);
-            if (cachedCS) {
-              return cachedCS;
-            }
+          const cachedCS = isRef && globalColorSpaceCache.getByRef(cs[1]);
+          if (cachedCS) {
+            return cachedCS;
           }
           const stream = xref.fetchIfRef(cs[1]);
           const dict = stream.dict;
