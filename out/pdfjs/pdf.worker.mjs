@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 6d3c154
+ * pdfjsBuild = 9335046
  */
 /******/ var __webpack_modules__ = ({
 
@@ -22143,7 +22143,7 @@ class PartialEvaluator {
     const itemActualText = loadStructActualText && Number.isInteger(structParent) ? await loadStructActualText("getActualText", structParent) : null;
     resources ||= primitives.Dict.empty;
     stateManager ||= new StateManager(new TextState());
-    let markedContentLevel = 0;
+    const markedContentStack = [];
     let textMarkedContentLevel = null;
     let actualText = textExtraction.createActualText(itemActualText?.text, 0, enableNormalization, itemActualText);
     const textContent = {
@@ -22314,12 +22314,12 @@ class PartialEvaluator {
     }
     function closeMarkedContent(level = 0) {
       textRuns.flush();
-      for (; markedContentLevel > level; markedContentLevel--) {
-        if (actualText?.level === markedContentLevel) {
+      while (markedContentStack.length > level) {
+        if (actualText?.level === markedContentStack.length) {
           actualText.emit(textRuns);
           actualText = null;
         }
-        if (enableMarkedContent) {
+        if (markedContentStack.pop()) {
           textContent.items.push({
             type: "endMarkedContent"
           });
@@ -22409,10 +22409,10 @@ class PartialEvaluator {
           case util.OPS.beginText:
             textState.setTextLineMatrix(core_utils.IDENTITY_MATRIX);
             resetTextMatrix();
-            textMarkedContentLevel = markedContentLevel;
+            textMarkedContentLevel = markedContentStack.length;
             break;
           case util.OPS.endText:
-            if (textMarkedContentLevel !== null && markedContentLevel > textMarkedContentLevel) {
+            if (textMarkedContentLevel !== null && markedContentStack.length > textMarkedContentLevel) {
               closeMarkedContent(textMarkedContentLevel);
             }
             textMarkedContentLevel = null;
@@ -22586,33 +22586,36 @@ class PartialEvaluator {
           case util.OPS.beginMarkedContentProps:
             {
               textRuns.flush();
-              markedContentLevel++;
               const hasProps = fn === util.OPS.beginMarkedContentProps;
               const props = hasProps && (!actualText || enableMarkedContent) ? (0,evaluator_utils.getMarkedContentProps)(args[1], resources) : null;
               const mcid = enableMarkedContent || structActualTexts ? props?.get("MCID") : null;
               if (!actualText) {
                 const entry = structActualTexts?.get(mcid);
-                actualText = textExtraction.createActualText(entry?.text ?? props?.get("ActualText"), markedContentLevel, enableNormalization, entry);
+                actualText = textExtraction.createActualText(entry?.text ?? props?.get("ActualText"), markedContentStack.length + 1, enableNormalization, entry);
               }
-              if (enableMarkedContent) {
-                const tag = args[0] instanceof primitives.Name ? args[0].name : null;
-                if (hasProps) {
-                  textContent.items.push({
-                    type: "beginMarkedContentProps",
-                    id: Number.isInteger(mcid) ? `${self.idFactory.getPageObjId()}${markedContentScope}_mc${mcid}` : null,
-                    tag
-                  });
-                } else {
-                  textContent.items.push({
-                    type: "beginMarkedContent",
-                    tag
-                  });
-                }
+              const tag = args[0] instanceof primitives.Name ? args[0].name : null;
+              const hasMcid = Number.isInteger(mcid);
+              const emitMarkedContent = enableMarkedContent && (hasMcid || tag === "Artifact" || !props?.has("ActualText"));
+              markedContentStack.push(emitMarkedContent);
+              if (!emitMarkedContent) {
+                break;
+              }
+              if (hasProps) {
+                textContent.items.push({
+                  type: "beginMarkedContentProps",
+                  id: hasMcid ? `${self.idFactory.getPageObjId()}${markedContentScope}_mc${mcid}` : null,
+                  tag
+                });
+              } else {
+                textContent.items.push({
+                  type: "beginMarkedContent",
+                  tag
+                });
               }
               break;
             }
           case util.OPS.endMarkedContent:
-            closeMarkedContent(Math.max(0, markedContentLevel - 1));
+            closeMarkedContent(Math.max(0, markedContentStack.length - 1));
             break;
         }
       }
