@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = b588e4a
+ * pdfjsBuild = 07b82fe
  */
 /******/ var __webpack_modules__ = ({
 
@@ -52772,6 +52772,65 @@ function getTextAdvance(text, metrics, codePoints) {
   }
   return width;
 }
+function getJoiningData(parts) {
+  const codePoints = [],
+    starts = [];
+  for (const part of parts) {
+    starts.push(codePoints.length);
+    for (const char of part.unicode ?? part) {
+      codePoints.push(char.codePointAt(0));
+    }
+  }
+  starts.push(codePoints.length);
+  return {
+    codePoints,
+    starts,
+    forms: (0,bidi.getJoiningForms)(codePoints)
+  };
+}
+function getJoinedAdvances(parts, metrics) {
+  const {
+    advances,
+    kerning,
+    joining
+  } = metrics;
+  const {
+    codePoints,
+    starts,
+    forms
+  } = getJoiningData(parts);
+  const widths = [];
+  let right = -1;
+  for (let i = 0, j = 0; i < parts.length; i++) {
+    let width = 0;
+    for (; j < starts[i + 1]; j++) {
+      const codePoint = codePoints[j];
+      const char = String.fromCodePoint(codePoint);
+      if (isZeroWidth(char)) {
+        if (!advances.has(codePoint)) {
+          width = NaN;
+        }
+        continue;
+      }
+      const form = forms[j];
+      const ligature = codePoint === LAM && forms[j + 1] === bidi.JoiningForm.FINAL ? joining?.lamAlefs.get(getFormKey(codePoints[j + 1], form)) : undefined;
+      if (ligature !== undefined) {
+        width += ligature;
+        j++;
+        right = -1;
+        continue;
+      }
+      const left = getAdvanceCodePoint(char);
+      width += joining?.forms.get(getFormKey(codePoint, form)) ?? advances.get(left) ?? NaN;
+      if (right >= 0 && left !== 0x20) {
+        width += kerning.get(getKerningKey(left, right)) ?? 0;
+      }
+      right = left === 0x20 ? -1 : left;
+    }
+    widths.push(width);
+  }
+  return widths;
+}
 function createStats() {
   return {
     advances: new Map(),
@@ -52931,6 +52990,8 @@ function getJoiningSubstitutions(forms, lamAlefs, advances, advanceScale) {
     addRule("rlig", [getFormKey(LAM, form), getFormKey(alef, bidi.JoiningForm.FINAL)], advance);
   }
   return rules.length ? {
+    forms,
+    lamAlefs,
     rules,
     codePoints,
     length: getSubstitutionLength(getLookups(rules))
@@ -53498,15 +53559,11 @@ class TextLayerFonts {
     }
   }
   addJoiningForms(font, glyphs) {
-    const codePoints = [],
-      starts = [];
-    for (const glyph of glyphs) {
-      starts.push(codePoints.length);
-      for (const char of glyph.unicode ?? glyph) {
-        codePoints.push(char.codePointAt(0));
-      }
-    }
-    const forms = (0,bidi.getJoiningForms)(codePoints);
+    const {
+      codePoints,
+      starts,
+      forms
+    } = getJoiningData(glyphs);
     const joining = this.#getStats(font).joining ??= {
       forms: new Map(),
       lamAlefs: new Map()
@@ -53628,8 +53685,8 @@ var string_utils = __webpack_require__(5389);
 
 const SIMPLE_ASCII = /^[\x20-\x7e]+$/;
 const SIMPLE_TEXT = /^[[ \p{scx=Latin}\p{scx=Greek}\p{scx=Cyrillic}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}[\p{scx=Common}&&[\p{L}\p{N}]]\p{Mn}\p{P}\p{S}]--[\p{Emoji_Presentation}\p{Variation_Selector}]]+$/v;
-const SIMPLE_RTL_TEXT = /^[ \ufb50-\ufdff\ufe70-\ufefc\p{sc=Hebr}\p{Mn}\p{P}]+$/u;
-const ARABIC_REGEXP = /\p{sc=Arabic}/u;
+const SIMPLE_RTL_TEXT = /^[[ \p{sc=Hebr}\p{sc=Arab}\p{Mn}\p{P}]--[\p{Nd}\p{Cf}]]+$/v;
+const CURSIVE_REGEXP = /[[\p{sc=Arabic}&&\p{L}]--[\ufb50-\ufdff\ufe70-\ufefc]]/v;
 const MIN_SPACE_GAP = 30;
 const MIN_CSS_SPACING = 1 / 160;
 const MAX_GLYPH_OVERLAP = 200;
@@ -54349,7 +54406,7 @@ function widthFittedItem(item, metrics, visualText) {
   const {
     str
   } = item;
-  if (str.length > 1 && /\S/.test(str) && (item.dir !== "rtl" || !/\p{Bidi_Mirrored}/u.test(visualText)) && !/\p{Variation_Selector}/u.test(visualText) && visualText === visualText.normalize("NFC")) {
+  if (str.length > 1 && /\S/.test(str) && (item.dir !== "rtl" || !/\p{Bidi_Mirrored}/u.test(visualText)) && !CURSIVE_REGEXP.test(visualText) && !/\p{Variation_Selector}/u.test(visualText) && visualText === visualText.normalize("NFC")) {
     const width = getTextAdvance(visualText, metrics);
     if (width > 0) {
       item.textLayerAdvance = width / 1000;
@@ -54361,7 +54418,8 @@ function spacingFits({
   glyphs,
   first,
   last,
-  tolerance
+  tolerance,
+  endDelta
 }, {
   letterSpacing,
   spaceWidth,
@@ -54383,7 +54441,7 @@ function spacingFits({
       return false;
     }
   }
-  return true;
+  return Math.abs(error + endDelta) <= tolerance;
 }
 function fitSpacing(span, minSpacing, font) {
   const {
@@ -54490,12 +54548,22 @@ function fitUnevenSpaces(span, letterSpacing, minSpacing, font) {
   };
   return spacingFits(span, spacing) ? spacing : null;
 }
-function measureGlyphGaps(glyphs, first, last, font, tolerance) {
+function getVisualJoinedAdvances(glyphs, first, last, font) {
+  const parts = [];
+  for (let i = last; i >= first; i--) {
+    parts.push(glyphs[i]);
+    if (i > first && glyphs[i].space) {
+      parts.push(" ");
+    }
+  }
+  return getJoinedAdvances(parts, font).filter((_, i) => parts[i] !== " ").reverse();
+}
+function measureGlyphGaps(glyphs, first, last, font, tolerance, joinedWidths) {
   const {
     kerning
   } = font;
   const codePoints = [];
-  let previous, previousWidth, previousLastCodePoint, previousLength;
+  let previousWidth, previousLastCodePoint, previousLength;
   for (let i = first; i <= last; i++) {
     const glyph = glyphs[i];
     const {
@@ -54503,19 +54571,18 @@ function measureGlyphGaps(glyphs, first, last, font, tolerance) {
       unicode
     } = glyph;
     codePoints.length = 0;
-    const width = getTextAdvance(unicode, font, codePoints);
-    if (!codePoints.length || !Number.isFinite(width) || unicode.includes(" ")) {
+    const width = joinedWidths ? joinedWidths[i - first] : getTextAdvance(unicode, font, codePoints);
+    if (!joinedWidths && !codePoints.length || !Number.isFinite(width) || unicode.includes(" ")) {
       return false;
     }
-    if (codePoints.length === 1 && width > 0 && Math.abs(width - glyph.advance) > tolerance) {
+    if (!joinedWidths && codePoints.length === 1 && width > 0 && Math.abs(width - glyph.advance) > tolerance) {
       glyph.textLayerAdvance = width / 1000;
     }
-    if (previous) {
-      const kern = space ? 0 : kerning.get(getKerningKey(previousLastCodePoint, codePoints[0])) ?? 0;
-      glyph.delta = glyph.offset - previous.offset - previousWidth - kern;
-      glyph.letterCount = previousLength + Number(space);
+    if (i > first) {
+      const kern = space || joinedWidths ? 0 : kerning.get(getKerningKey(previousLastCodePoint, codePoints[0])) ?? 0;
+      glyph.delta = glyph.offset - glyphs[i - 1].offset - previousWidth - kern;
+      glyph.letterCount = joinedWidths ? 0 : previousLength + Number(space);
     }
-    previous = glyph;
     previousWidth = width;
     previousLastCodePoint = codePoints.at(-1);
     previousLength = codePoints.length;
@@ -54594,7 +54661,7 @@ function getBidiRun(run, unmirrored, fonts, font) {
     } = (0,bidi.bidi)(parts, -1, vertical, onMirror, false, !vertical && parts.length > 1);
     item.str = str;
     item.dir = dir;
-    if (fonts && dir === "rtl" && ARABIC_REGEXP.test(str) && isReversedText(str, parts)) {
+    if (fonts && dir === "rtl" && CURSIVE_REGEXP.test(str) && isReversedText(str, parts)) {
       fonts.addJoiningForms(font, parts.toReversed());
     }
     types = mixed?.types;
@@ -54712,21 +54779,35 @@ function layoutSpan({
     return;
   }
   const tolerance = POSITION_TOLERANCE / scale;
-  const fit = measureGlyphGaps(glyphs, start, last, font, tolerance);
+  const cursive = rtl && CURSIVE_REGEXP.test(str);
+  const joinedWidths = cursive && getVisualJoinedAdvances(glyphs, start, last, font);
+  const fit = measureGlyphGaps(glyphs, start, last, font, tolerance, joinedWidths);
   const firstItem = items.length;
   const minSpacing = 1000 * MIN_CSS_SPACING / fontSize;
-  const getSpacing = (first, end) => fitSpacing({
-    glyphs,
-    first,
-    last: end,
-    tolerance
-  }, minSpacing, font);
-  function appendFitted(first, end) {
-    let fails = end;
-    while (first <= end) {
-      let fits = first;
+  const getSpacing = (first, end) => {
+    const endDelta = cursive ? joinedWidths[end - start] - glyphs[end].advance : 0;
+    return fitSpacing({
+      glyphs,
+      first,
+      last: end,
+      tolerance,
+      endDelta
+    }, minSpacing, font);
+  };
+  function appendFitted(startGlyph, end) {
+    const ends = [];
+    for (let i = startGlyph; i < end; i++) {
+      if (!cursive || glyphs[i + 1].space) {
+        ends.push(i);
+      }
+    }
+    ends.push(end);
+    let fails = ends.length - 1;
+    for (let startIndex = 0; startIndex < ends.length;) {
+      const first = startIndex ? ends[startIndex - 1] + 1 : startGlyph;
+      let fits = startIndex;
       for (let step = 1; fits + step < fails; step *= 2) {
-        if (!getSpacing(first, fits + step)) {
+        if (!getSpacing(first, ends[fits + step])) {
           fails = fits + step;
           break;
         }
@@ -54734,24 +54815,26 @@ function layoutSpan({
       }
       while (fails - fits > 1) {
         const middle = fits + fails >> 1;
-        if (getSpacing(first, middle)) {
+        if (getSpacing(first, ends[middle])) {
           fits = middle;
         } else {
           fails = middle;
         }
       }
       let split = fits;
-      for (let i = fits; fits < end && i >= first; i--) {
-        if (glyphs[i + 1].space) {
-          if (i === fits || getSpacing(first, i)) {
-            split = i;
+      if (!cursive && ends[fits] < end) {
+        for (let i = fits; i >= startIndex; i--) {
+          if (glyphs[ends[i] + 1].space) {
+            if (i === fits || getSpacing(first, ends[i])) {
+              split = i;
+            }
+            break;
           }
-          break;
         }
       }
-      emit(first, split, getSpacing(first, split));
-      first = split + 1;
-      fails = end + 1;
+      emit(first, ends[split], getSpacing(first, ends[split]));
+      startIndex = split + 1;
+      fails = ends.length;
     }
   }
   function append(first, end) {
