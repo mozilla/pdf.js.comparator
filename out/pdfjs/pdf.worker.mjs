@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 9335046
+ * pdfjsBuild = 3ebb645
  */
 /******/ var __webpack_modules__ = ({
 
@@ -22778,52 +22778,58 @@ class PartialEvaluator {
       if (glyphName === "") {
         continue;
       }
-      let unicode = glyphsUnicodeMap[glyphName];
+      const glyphBaseName = glyphName.split(".", 1)[0];
+      let unicode = glyphsUnicodeMap[glyphName] ?? glyphsUnicodeMap[glyphBaseName];
       if (unicode !== undefined) {
         toUnicode.set(+charcode, String.fromCharCode(unicode));
         continue;
       }
       let code = 0;
-      switch (glyphName[0]) {
-        case "G":
-          if (glyphName.length === 3) {
-            code = parseInt(glyphName.substring(1), 16);
-          }
-          break;
-        case "g":
-          if (glyphName.length === 5) {
-            code = parseInt(glyphName.substring(1), 16);
-          }
-          break;
-        case "C":
-        case "c":
-          if (glyphName.length >= 3 && glyphName.length <= 4) {
-            const codeStr = glyphName.substring(1);
-            if (forceGlyphs) {
-              code = parseInt(codeStr, 16);
-              break;
+      for (const name of [glyphName, glyphBaseName]) {
+        switch (name[0]) {
+          case "G":
+            if (name.length === 3) {
+              code = parseInt(name.substring(1), 16);
             }
-            code = +codeStr;
-            if (Number.isNaN(code) && Number.isInteger(parseInt(codeStr, 16))) {
-              return this._simpleFontToUnicode(properties, true);
+            break;
+          case "g":
+            if (name.length === 5) {
+              code = parseInt(name.substring(1), 16);
             }
-          }
+            break;
+          case "C":
+          case "c":
+            if (name.length >= 3 && name.length <= 4) {
+              const codeStr = name.substring(1);
+              if (forceGlyphs) {
+                code = parseInt(codeStr, 16);
+                break;
+              }
+              code = +codeStr;
+              if (Number.isNaN(code) && Number.isInteger(parseInt(codeStr, 16))) {
+                return this._simpleFontToUnicode(properties, true);
+              }
+            }
+            break;
+          case "u":
+            unicode = (0,core_unicode.getUnicodeForGlyph)(name, glyphsUnicodeMap);
+            if (unicode !== -1) {
+              code = unicode;
+            }
+            break;
+          default:
+            switch (name) {
+              case "f_h":
+              case "f_t":
+              case "T_h":
+                toUnicode.set(+charcode, name.replaceAll("_", ""));
+                code = Infinity;
+            }
+            break;
+        }
+        if (code > 0) {
           break;
-        case "u":
-          unicode = (0,core_unicode.getUnicodeForGlyph)(glyphName, glyphsUnicodeMap);
-          if (unicode !== -1) {
-            code = unicode;
-          }
-          break;
-        default:
-          switch (glyphName) {
-            case "f_h":
-            case "f_t":
-            case "T_h":
-              toUnicode.set(+charcode, glyphName.replaceAll("_", ""));
-              continue;
-          }
-          break;
+        }
       }
       if (code > 0 && code <= 0x10ffff && Number.isInteger(code)) {
         if (baseEncodingName && code === +charcode) {
@@ -30138,6 +30144,7 @@ class Font {
     this.toUnicode = properties.toUnicode;
     this.#encodingToUnicode = properties.encodingToUnicode ?? null;
     this.#hasIncludedToUnicodeMap = !!properties.hasIncludedToUnicodeMap;
+    this.vertical = !!properties.vertical;
     if (properties.type === "Type3") {
       for (let charCode = 0; charCode < 256; charCode++) {
         this.toFontChar.set(charCode, this.differences.get(charCode) || properties.defaultEncoding[charCode]);
@@ -30145,7 +30152,6 @@ class Font {
       return;
     }
     this.cidEncoding = properties.cidEncoding || "";
-    this.vertical = !!properties.vertical;
     if (this.vertical) {
       this.vmetrics = properties.vmetrics;
       this.defaultVMetrics = properties.defaultVMetrics;
@@ -54035,10 +54041,14 @@ class TextRuns {
     vertical
   }, unicode, start, advance, positions) {
     this.#replayZeroAdvance();
+    const joined = !this.#space && !!this.#prevRun?.isActualText;
     this.addGlyph(fontName, start ? transformAt(transform, start, vertical) : transform, rise, unicode, false, advance, charSpacing, spaceWidth, vertical, false);
     const run = this.#run;
     if (run) {
       run.isActualText = true;
+      if (joined) {
+        run.leadingSpace = run.spaceOnRight = null;
+      }
       if (positions) {
         run.actualTextPositions = positions;
       }
