@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 07b82fe
+ * pdfjsBuild = 6d3c154
  */
 /******/ var __webpack_modules__ = ({
 
@@ -29408,6 +29408,23 @@ function adjustType1ToUnicode(properties, builtInEncoding) {
   }
   properties.toUnicode.amend(toUnicode);
 }
+function getUnicodeForGlyphBaseName(glyphName, glyphsUnicodeMap) {
+  return (0,core_unicode.getUnicodeForGlyph)(glyphName?.split(".", 1)[0], glyphsUnicodeMap);
+}
+function fillToUnicodeFromGlyphNames(toUnicode, charCodeToGlyphId, glyphNames, hasGlyph) {
+  const map = new char_code_map.CharCodeMap(),
+    glyphsUnicodeMap = (0,glyphlist.getGlyphsUnicode)();
+  for (const [charCode, glyphId] of charCodeToGlyphId) {
+    if (toUnicode.has(charCode) || !hasGlyph(glyphId)) {
+      continue;
+    }
+    const unicode = getUnicodeForGlyphBaseName(glyphNames[glyphId], glyphsUnicodeMap);
+    if (unicode > 0) {
+      map.set(charCode, String.fromCodePoint(unicode));
+    }
+  }
+  toUnicode.amend(map);
+}
 function amendFallbackToUnicode(properties) {
   if (!properties.fallbackToUnicode || properties.toUnicode instanceof to_unicode_map.IdentityToUnicodeMap) {
     return;
@@ -29421,7 +29438,7 @@ function amendFallbackToUnicode(properties) {
   });
   properties.toUnicode.amend(toUnicode);
 }
-function getMirroredGlyphShapes(charCodeToGlyphId, toUnicode, glyphNames, getUnicodeCmap) {
+function getMirroredGlyphShapes(charCodeToGlyphId, toUnicode, glyphNames, getUnicodeCmap = null) {
   let shapes = null,
     glyphsUnicodeMap,
     glyphIdToUnicode;
@@ -29430,9 +29447,8 @@ function getMirroredGlyphShapes(charCodeToGlyphId, toUnicode, glyphNames, getUni
     if (!unicode || !(0,bidi.getMirroredChar)(unicode)) {
       continue;
     }
-    const glyphName = glyphNames?.[glyphId];
-    let shape = glyphName && (0,core_unicode.getUnicodeForGlyph)(glyphName, glyphsUnicodeMap ??= (0,glyphlist.getGlyphsUnicode)());
-    if (!(shape > 0)) {
+    let shape = getUnicodeForGlyphBaseName(glyphNames?.[glyphId], glyphsUnicodeMap ??= (0,glyphlist.getGlyphsUnicode)());
+    if (shape <= 0 && getUnicodeCmap) {
       glyphIdToUnicode ??= getUnicodeCmap();
       shape = glyphIdToUnicode.get(glyphId);
     }
@@ -31764,14 +31780,21 @@ class Font {
     }
     const glyphZeroId = font instanceof CFFFont ? font.glyphZeroId : 1;
     const mapping = font.getGlyphMapping(properties);
+    const hasGlyph = font.hasGlyphId.bind(font);
     let newMapping = null;
     let newCharCodeToGlyphId = mapping;
     let toUnicodeExtraMap = null;
+    let charset = null;
     if (!properties.cssFontInfo) {
-      newMapping = adjustMapping(mapping, font.hasGlyphId.bind(font), glyphZeroId, this.toUnicode);
+      newMapping = adjustMapping(mapping, hasGlyph, glyphZeroId, this.toUnicode);
       this.toFontChar = newMapping.toFontChar;
       newCharCodeToGlyphId = newMapping.charCodeToGlyphId;
       toUnicodeExtraMap = newMapping.toUnicodeExtraMap;
+    }
+    if (properties.hasIncludedToUnicodeMap && !properties.composite && this.toUnicode instanceof to_unicode_map.ToUnicodeMap) {
+      charset = font.getCharset();
+      fillToUnicodeFromGlyphNames(this.toUnicode, mapping, charset, hasGlyph);
+      this.#glyphShapes = getMirroredGlyphShapes(mapping, this.toUnicode, charset);
     }
     const {
       numGlyphs,
@@ -31797,7 +31820,7 @@ class Font {
     }
     if (newMapping && (/* inlined export .SEAC_ANALYSIS_ENABLED */true) && seacs?.size) {
       const matrix = properties.fontMatrix || util.FONT_IDENTITY_MATRIX;
-      const charset = font.getCharset();
+      charset ??= font.getCharset();
       const seacMap = new Map();
       for (const [glyphId, seac] of seacs) {
         const baseGlyphName = encodings.StandardEncoding[seac[2]];
@@ -36984,6 +37007,8 @@ const getGlyphsUnicode = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getLooku
   t.angbracketrightbig = 0x232a;
   t.angbracketrightBigg = 0x232a;
   t.angbracketrightbigg = 0x232a;
+  t.arrowbothv = 0x2195;
+  t.arrowdblbothv = 0x21d5;
   t.arrowhookleft = 0x21aa;
   t.arrowhookright = 0x21a9;
   t.arrowlefttophalf = 0x21bc;
@@ -37019,52 +37044,83 @@ const getGlyphsUnicode = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getLooku
   t.bracketrightbig = 0x005d;
   t.bracketrightbigg = 0x005d;
   t.bracketrightBigg = 0x005d;
+  t.ceilingleft = 0x2308;
   t.ceilingleftbig = 0x2308;
   t.ceilingleftBig = 0x2308;
   t.ceilingleftBigg = 0x2308;
   t.ceilingleftbigg = 0x2308;
+  t.ceilingright = 0x2309;
   t.ceilingrightbig = 0x2309;
   t.ceilingrightBig = 0x2309;
   t.ceilingrightbigg = 0x2309;
   t.ceilingrightBigg = 0x2309;
+  t.circledivide = 0x2298;
+  t.circledot = 0x2299;
   t.circledotdisplay = 0x2299;
   t.circledottext = 0x2299;
+  t.circleminus = 0x2296;
   t.circlemultiplydisplay = 0x2297;
   t.circlemultiplytext = 0x2297;
   t.circleplusdisplay = 0x2295;
   t.circleplustext = 0x2295;
   t.contintegraldisplay = 0x222e;
   t.contintegraltext = 0x222e;
+  t.coproduct = 0x2a3f;
   t.coproductdisplay = 0x2210;
   t.coproducttext = 0x2210;
+  t.diamondmath = 0x22c4;
+  t.epsilon1 = 0x03f5;
+  t.equivasymptotic = 0x224d;
+  t.flat = 0x266d;
+  t.floorleft = 0x230a;
   t.floorleftBig = 0x230a;
   t.floorleftbig = 0x230a;
   t.floorleftbigg = 0x230a;
   t.floorleftBigg = 0x230a;
+  t.floorright = 0x230b;
   t.floorrightbig = 0x230b;
   t.floorrightBig = 0x230b;
   t.floorrightBigg = 0x230b;
   t.floorrightbigg = 0x230b;
+  t.follows = 0x227b;
+  t.followsequal = 0x2ab0;
+  t.greatermuch = 0x226b;
   t.hatwide = 0x0302;
   t.hatwider = 0x0302;
   t.hatwidest = 0x0302;
-  t.intercal = 0x1d40;
+  t.Ifractur = 0x2111;
+  t.intercal = 0x22ba;
   t.integraldisplay = 0x222b;
   t.integraltext = 0x222b;
   t.intersectiondisplay = 0x22c2;
+  t.intersectionsq = 0x2293;
   t.intersectiontext = 0x22c2;
+  t.latticetop = 0x22a4;
+  t.lessmuch = 0x226a;
   t.logicalanddisplay = 0x2227;
   t.logicalandtext = 0x2227;
   t.logicalordisplay = 0x2228;
   t.logicalortext = 0x2228;
+  t.lscript = 0x2113;
+  t.natural = 0x266e;
+  t.negationslash = 0x0338;
+  t.owner = 0x220b;
   t.parenleftBig = 0x0028;
   t.parenleftbig = 0x0028;
   t.parenleftBigg = 0x0028;
   t.parenleftbigg = 0x0028;
+  t.parenleftbtA = 0x239d;
+  t.parenleftexA = 0x239c;
+  t.parenlefttpA = 0x239b;
   t.parenrightBig = 0x0029;
   t.parenrightbig = 0x0029;
   t.parenrightBigg = 0x0029;
   t.parenrightbigg = 0x0029;
+  t.parenrightbtA = 0x23a0;
+  t.parenrightexA = 0x239f;
+  t.parenrighttpA = 0x239e;
+  t.pi1 = 0x03d6;
+  t.precedesequal = 0x2aaf;
   t.prime = 0x2032;
   t.productdisplay = 0x220f;
   t.producttext = 0x220f;
@@ -37075,23 +37131,42 @@ const getGlyphsUnicode = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getLooku
   t.radicalbt = 0x221a;
   t.radicaltp = 0x221a;
   t.radicalvertex = 0x221a;
+  t.Rfractur = 0x211c;
+  t.rho1 = 0x03f1;
+  t.sharp = 0x266f;
+  t.similarequal = 0x2243;
   t.slashbig = 0x002f;
   t.slashBig = 0x002f;
   t.slashBigg = 0x002f;
   t.slashbigg = 0x002f;
+  t.slurabove = 0x2322;
+  t.slurbelow = 0x2323;
+  t.star = 0x22c6;
+  t.subsetsqequal = 0x2291;
   t.summationdisplay = 0x2211;
   t.summationtext = 0x2211;
+  t.supersetsqequal = 0x2292;
   t.tildewide = 0x02dc;
   t.tildewider = 0x02dc;
   t.tildewidest = 0x02dc;
+  t.triangle = 0x25b3;
+  t.triangleinv = 0x25bd;
+  t.triangleleft = 0x25c1;
+  t.triangleright = 0x25b7;
+  t.turnstileleft = 0x22a2;
+  t.turnstileright = 0x22a3;
   t.uniondisplay = 0x22c3;
+  t.unionmulti = 0x228e;
   t.unionmultidisplay = 0x228e;
   t.unionmultitext = 0x228e;
+  t.unionsq = 0x2294;
   t.unionsqdisplay = 0x2294;
   t.unionsqtext = 0x2294;
   t.uniontext = 0x22c3;
+  t.vector = 0x20d7;
   t.vextenddouble = 0x2225;
   t.vextendsingle = 0x2223;
+  t.wreathproduct = 0x2240;
 });
 const getDingbatsGlyphsUnicode = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getLookupTableFactory)(function (t) {
   t.space = 0x0020;
@@ -55673,7 +55748,7 @@ function getUnicodeForGlyph(name, glyphsUnicodeMap) {
     }
     if (hexStr === hexStr.toUpperCase()) {
       unicode = parseInt(hexStr, 16);
-      if (unicode >= 0) {
+      if (unicode >= 0 && unicode <= 0x10ffff && (unicode < 0xd800 || unicode > 0xdfff)) {
         return unicode;
       }
     }
