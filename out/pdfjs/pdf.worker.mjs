@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 664ef5b
+ * pdfjsBuild = d7e0eed
  */
 /******/ var __webpack_modules__ = ({
 
@@ -6152,10 +6152,12 @@ function reorderBidiRuns(runs, rtlBase = false, splitAlone = false) {
       entryLevels = [];
     let parents, parent;
     function append(entry, level) {
-      if (entry.item.str === " ") {
-        entry.item.dir = isOdd(level) ? "rtl" : "ltr";
-      } else if (isOdd(level)) {
-        entry.reverse?.();
+      if (!entry.group && !isStrongBidiType(entry.type)) {
+        const rtl = isOdd(level);
+        if (rtl) {
+          entry.reverse?.();
+        }
+        entry.item.dir = rtl ? "rtl" : "ltr";
       }
       ordered.push(entry);
       entryLevels.push(level);
@@ -54839,9 +54841,11 @@ function getBidiRun(run, unmirrored, fonts, font) {
       split = (levels, start, append) => splitBidiRun(run, parts, unmirrored, fonts, font, levels, start, append);
     }
     if (!vertical && !(0,bidi.isStrongBidiType)(type) && type !== "EN" && type !== "AN" && (parts.length > 1 || /\p{Bidi_Mirrored}/u.test(item.str))) {
-      reverse = () => Object.assign(item, (0,bidi.bidi)(parts, 1, false, {
-        onMirror
-      }));
+      reverse = () => {
+        item.str = (0,bidi.bidi)(parts, 1, false, {
+          onMirror
+        }).str;
+      };
     }
   }
   return {
