@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 3ebb645
+ * pdfjsBuild = 361b473
  */
 /******/ var __webpack_modules__ = ({
 
@@ -22313,13 +22313,13 @@ class PartialEvaluator {
       }
     }
     function closeMarkedContent(level = 0) {
-      textRuns.flush();
       while (markedContentStack.length > level) {
         if (actualText?.level === markedContentStack.length) {
           actualText.emit(textRuns);
           actualText = null;
         }
         if (markedContentStack.pop()) {
+          textRuns.flush();
           textContent.items.push({
             type: "endMarkedContent"
           });
@@ -22328,10 +22328,8 @@ class PartialEvaluator {
     }
     function closeContent() {
       closeMarkedContent();
-      if (actualText) {
-        actualText.emit(textRuns);
-        textRuns.flush();
-      }
+      actualText?.emit(textRuns);
+      textRuns.flush();
     }
     function collectTextContent() {
       if (textContent.items.length === 0) {
@@ -22412,7 +22410,7 @@ class PartialEvaluator {
             textMarkedContentLevel = markedContentStack.length;
             break;
           case util.OPS.endText:
-            if (textMarkedContentLevel !== null && markedContentStack.length > textMarkedContentLevel) {
+            if (textMarkedContentLevel !== null) {
               closeMarkedContent(textMarkedContentLevel);
             }
             textMarkedContentLevel = null;
@@ -22585,17 +22583,20 @@ class PartialEvaluator {
           case util.OPS.beginMarkedContent:
           case util.OPS.beginMarkedContentProps:
             {
-              textRuns.flush();
               const hasProps = fn === util.OPS.beginMarkedContentProps;
               const props = hasProps && (!actualText || enableMarkedContent) ? (0,evaluator_utils.getMarkedContentProps)(args[1], resources) : null;
               const mcid = enableMarkedContent || structActualTexts ? props?.get("MCID") : null;
-              if (!actualText) {
-                const entry = structActualTexts?.get(mcid);
-                actualText = textExtraction.createActualText(entry?.text ?? props?.get("ActualText"), markedContentStack.length + 1, enableNormalization, entry);
-              }
               const tag = args[0] instanceof primitives.Name ? args[0].name : null;
               const hasMcid = Number.isInteger(mcid);
-              const emitMarkedContent = enableMarkedContent && (hasMcid || tag === "Artifact" || !props?.has("ActualText"));
+              const emitMarkedContent = enableMarkedContent && (hasMcid || tag === "Artifact");
+              const level = markedContentStack.length + 1;
+              if (!actualText) {
+                const entry = structActualTexts?.get(mcid);
+                actualText = textExtraction.createActualText(entry?.text ?? props?.get("ActualText"), level, enableNormalization, entry);
+              }
+              if (emitMarkedContent || actualText?.level === level) {
+                textRuns.flush();
+              }
               markedContentStack.push(emitMarkedContent);
               if (!emitMarkedContent) {
                 break;
