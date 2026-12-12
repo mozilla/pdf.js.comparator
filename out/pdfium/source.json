@@ -2,7 +2,7 @@
   "name": "pdfium",
   "repo": "https://pdfium.googlesource.com/pdfium.git",
   "ref": "main",
-  "commit": "9f2c64d5eab35bf07da0542bbbdd38eb1d7a2390",
+  "commit": "036924c147bb4c68d09f4c6aa03e026679efa52c",
   "dependencies": {
     "abseil": {
       "repo": "https://github.com/abseil/abseil-cpp.git",
@@ -25,5 +25,5 @@
       "commit": "0726824ed51f0703729a438b56a4d58a0337be3c"
     }
   },
-  "fingerprint": "pdfium=9f2c64d5eab35bf07da0542bbbdd38eb1d7a2390;fast_float=7b546290044a3ad1f44ca7a36f42356048cc4f57;abseil=eff33cfb3b55efb344cd6f82cbebde6335c0175c;dragonbox=beeeef91cf6fef89a4d4ba5e95d47ca64ccb3a44;highway=0726824ed51f0703729a438b56a4d58a0337be3c"
+  "fingerprint": "pdfium=036924c147bb4c68d09f4c6aa03e026679efa52c;fast_float=7b546290044a3ad1f44ca7a36f42356048cc4f57;abseil=eff33cfb3b55efb344cd6f82cbebde6335c0175c;dragonbox=beeeef91cf6fef89a4d4ba5e95d47ca64ccb3a44;highway=0726824ed51f0703729a438b56a4d58a0337be3c"
 }
