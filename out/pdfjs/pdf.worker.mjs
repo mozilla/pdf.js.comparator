@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = d7e0eed
+ * pdfjsBuild = 08e42db
  */
 /******/ var __webpack_modules__ = ({
 
@@ -52881,36 +52881,50 @@ function mergeTextAdvances(target, source, glyphs) {
   }
   const {
     advances,
+    pdfAdvances,
     advanceScale
   } = target;
-  const tolerance = 1000 * Math.max(advanceScale, source.advanceScale) / UNITS_PER_EM;
+  const tolerance = 1 + 1000 / UNITS_PER_EM;
   const added = new Map();
+  let previous;
   for (const {
-    unicode
+    unicode,
+    space
   } of glyphs) {
+    if (space) {
+      previous = undefined;
+    }
     for (const char of unicode) {
       const codePoint = getAdvanceCodePoint(char);
+      if (!isZeroWidth(char)) {
+        if (previous !== undefined) {
+          const pair = getKerningKey(previous, codePoint);
+          if (Math.abs((target.kerning.get(pair) ?? 0) - (source.kerning.get(pair) ?? 0)) > tolerance) {
+            return false;
+          }
+        }
+        previous = codePoint;
+      }
       if (added.has(codePoint)) {
         continue;
       }
-      const advance = source.advances.get(codePoint);
+      const advance = source.pdfAdvances.get(codePoint);
       if (advance === undefined || source.joining?.codePoints.has(codePoint) || target.joining?.codePoints.has(codePoint)) {
         return false;
       }
       const current = advances.get(codePoint);
-      if (current === undefined) {
-        const quantized = quantizeAdvance(advance, advanceScale);
-        if (advance > MAX_ADVANCE * advanceScale || !quantized && advance) {
-          return false;
-        }
-        added.set(codePoint, quantized);
-      } else if (Math.abs(current - advance) > tolerance) {
+      const width = current ?? quantizeAdvance(advance, advanceScale);
+      if (width > MAX_ADVANCE * advanceScale || !width && advance > 0 || Math.abs((pdfAdvances.get(codePoint) ?? advance) - advance) > 1 + 1e-6) {
         return false;
+      }
+      if (current === undefined) {
+        added.set(codePoint, width);
       }
     }
   }
-  for (const [codePoint, advance] of added) {
-    advances.set(codePoint, advance);
+  for (const [codePoint, width] of added) {
+    advances.set(codePoint, width);
+    pdfAdvances.set(codePoint, source.pdfAdvances.get(codePoint));
   }
   return true;
 }
@@ -53763,6 +53777,7 @@ class TextLayerFonts {
       }
     }
     advances.getOrInsert(0x20, Math.max(DEFAULT_SPACE_ADVANCE, advanceScale * 1000 / UNITS_PER_EM));
+    const pdfAdvances = new Map(advances);
     for (const widths of advanceMaps) {
       for (const [key, value] of widths) {
         const advance = quantizeAdvance(value, advanceScale);
@@ -53783,6 +53798,7 @@ class TextLayerFonts {
     }
     return {
       advances,
+      pdfAdvances,
       kerning,
       advanceScale,
       spaceAdvance: advances.get(0x20),
@@ -55393,7 +55409,7 @@ function markLineEnd(items) {
 }
 function haveCloseVerticalMetrics(a, b) {
   const isClose = (x, y) => Math.abs(x - y) <= MAX_METRICS_DIFF || Number.isNaN(x) && Number.isNaN(y);
-  return isClose(a.ascent, b.ascent) && isClose(a.descent, b.descent);
+  return a && b && isClose(a.ascent, b.ascent) && isClose(a.descent, b.descent);
 }
 function canFitRun({
   run,
@@ -55407,24 +55423,56 @@ function canFitRun({
   const rtl = dir === "rtl";
   return !run.vertical && !run.isActualText && !unmirrored && isSimpleText(str, rtl) && str === getSpanText(run.glyphs, 0, run.glyphs.length - 1, rtl);
 }
-function mergeEntries(previous, next, space, canMerge) {
-  const left = previous.run,
-    right = next.run;
+function mergeEntries(previous, next, space, {
+  getMetrics,
+  styles
+}) {
+  const previousRun = previous.run,
+    nextRun = next?.run;
   const {
     dir
   } = previous.item;
-  if (!right || previous.hasEOL || dir !== next.item.dir || !hasSameAxes(left.transform, right.transform) || !canFitRun(previous) || !canFitRun(next)) {
+  if (!nextRun || dir !== next.item.dir || !hasSameAxes(previousRun.transform, nextRun.transform) || !canFitRun(previous) || !canFitRun(next)) {
     return null;
   }
-  const [first, second] = dir === "rtl" ? [right, left] : [left, right];
+  const [first, second] = dir === "rtl" ? [nextRun, previousRun] : [previousRun, nextRun];
   const {
     transform,
     scale
   } = first;
   const shift = getBaselineDistance(transform, second.transform, POSITION_TOLERANCE, 1000 * scale) / scale;
-  const end = first.glyphs.at(-1);
-  const gap = shift + getGap(end, second.glyphs[0]);
-  if (!(gap >= -end.advance) || gap > MAX_INLINE_SPACE || (space ? Math.abs(gap * scale - space.width) > POSITION_TOLERANCE : Math.abs(gap - end.charSpacing) > MIN_SPACE_THRESHOLD) || !canMerge(left, right)) {
+  const left = first.glyphs.at(-1),
+    right = second.glyphs[0];
+  const gap = shift + getGap(left, right);
+  if (!(gap >= -left.advance) || gap > MAX_INLINE_SPACE || space && Math.abs(gap * scale - space.width) > POSITION_TOLERANCE) {
+    return null;
+  }
+  if (!haveCloseVerticalMetrics(styles[previousRun.fontName], styles[nextRun.fontName])) {
+    return null;
+  }
+  let pair;
+  if (!space) {
+    const last = getAdvanceCodePoints(left.unicode).at(-1);
+    const start = getAdvanceCodePoints(right.unicode)[0];
+    if (last !== undefined && start !== undefined) {
+      pair = getKerningKey(last, start);
+    }
+  }
+  let fontName;
+  for (const [target, source] of [[previousRun, nextRun], [nextRun, previousRun]]) {
+    const targetMetrics = getMetrics(target.fontName),
+      sourceMetrics = getMetrics(source.fontName);
+    if (!targetMetrics || !sourceMetrics) {
+      return null;
+    }
+    const kern = targetMetrics.kerning.get(pair) ?? 0;
+    const tolerance = kern ? POSITION_TOLERANCE / scale : MIN_SPACE_THRESHOLD;
+    if ((space || Math.abs(gap - left.charSpacing - kern) <= tolerance) && mergeTextAdvances(targetMetrics, sourceMetrics, source.glyphs)) {
+      fontName = target.fontName;
+      break;
+    }
+  }
+  if (!fontName) {
     return null;
   }
   const glyphs = first.glyphs.concat(second.glyphs.map((glyph, i) => ({
@@ -55434,20 +55482,20 @@ function mergeEntries(previous, next, space, canMerge) {
   })));
   const run = {
     ...first,
-    fontName: previous.item.fontName,
+    fontName,
     glyphs,
     hasLigatures: first.hasLigatures || second.hasLigatures,
     hasEOL: next.hasEOL
   };
   const str = previous.item.str + (space ? " " : "") + next.item.str;
   return {
-    ...previous,
     item: makeTextItem(run, 0, glyphs.length - 1, str, dir),
     run,
+    leadingSpace: previous.leadingSpace,
     hasEOL: next.hasEOL
   };
 }
-function mergeRuns(entries, canMerge, reordered = false) {
+function mergeRuns(entries, fitting, reordered = false) {
   const merged = [];
   for (let i = 0, ii = entries.length; i < ii; i++) {
     const entry = entries[i];
@@ -55456,7 +55504,7 @@ function mergeRuns(entries, canMerge, reordered = false) {
     const separateSpace = reordered && !entry.run && spaceItem.str === " ";
     const next = separateSpace ? entries[i + 1] : entry;
     const space = reordered ? separateSpace && spaceItem : entry.leadingSpace;
-    const joined = previous?.run && next && mergeEntries(previous, next, space, canMerge);
+    const joined = previous?.run && (reordered || !previous.hasEOL) && mergeEntries(previous, next, space, fitting);
     if (joined) {
       merged[merged.length - 1] = joined;
       if (separateSpace) {
@@ -55468,8 +55516,9 @@ function mergeRuns(entries, canMerge, reordered = false) {
   }
   return merged;
 }
-function layoutBidiLines(entries, getMetrics, canMerge) {
+function layoutBidiLines(entries, fitting) {
   const items = [];
+  const getMetrics = fitting?.getMetrics;
   const ordered = getMetrics ? [] : null;
   const emit = ordered ? entry => ordered.push(entry) : emitItem;
   const line = [];
@@ -55567,7 +55616,7 @@ function layoutBidiLines(entries, getMetrics, canMerge) {
   }
   flushLine();
   if (ordered) {
-    for (const entry of mergeRuns(ordered, canMerge, true)) {
+    for (const entry of mergeRuns(ordered, fitting, true)) {
       emitItem(entry);
     }
   }
@@ -55749,13 +55798,13 @@ class TextExtraction {
     }
     return true;
   }
-  #layoutItems(entries, getMetrics, canMerge) {
+  #layoutItems(entries, fitting) {
     if (this.#hasRTL) {
-      return layoutBidiLines(entries, getMetrics, canMerge);
+      return layoutBidiLines(entries, fitting);
     }
     const items = [];
-    for (const entry of canMerge ? mergeRuns(entries, canMerge) : entries) {
-      appendUnorderedItem(entry, getMetrics, items);
+    for (const entry of fitting ? mergeRuns(entries, fitting) : entries) {
+      appendUnorderedItem(entry, fitting?.getMetrics, items);
     }
     return items;
   }
@@ -55786,12 +55835,10 @@ class TextExtraction {
     const computeMetrics = font => fonts.getMetrics(font);
     const getFontMetrics = font => metrics.getOrInsertComputed(font, computeMetrics);
     const getMetrics = name => getFontMetrics(this.#fonts.get(name));
-    const canMerge = (target, source) => {
-      const targetMetrics = getMetrics(target.fontName),
-        sourceMetrics = getMetrics(source.fontName);
-      return !!targetMetrics && !!sourceMetrics && haveCloseVerticalMetrics(styles[target.fontName], styles[source.fontName]) && mergeTextAdvances(targetMetrics, sourceMetrics, source.glyphs);
-    };
-    const items = this.#layoutItems(entries, getMetrics, canMerge);
+    const items = this.#layoutItems(entries, {
+      getMetrics,
+      styles
+    });
     compactSpaces(items, getMetrics);
     const textLayerFonts = new Map();
     const build = font => fonts.build(font, getFontMetrics(font));
