@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 08e42db
+ * pdfjsBuild = 5d82eac
  */
 /******/ var __webpack_modules__ = ({
 
@@ -32018,6 +32018,8 @@ class Font {
     let unicode = this.toUnicode.get(charcode) || charcode;
     if (typeof unicode === "number") {
       unicode = String.fromCharCode(unicode);
+    } else if (unicode.length > 1) {
+      unicode = unicode.split(/[\n\v\f\r\u0085\p{Zl}\p{Zp}]+/u).filter(Boolean).join(" ") || unicode;
     }
     let isInFont = this.toFontChar.has(charcode);
     fontCharCode = this.toFontChar.get(charcode) || charcode;

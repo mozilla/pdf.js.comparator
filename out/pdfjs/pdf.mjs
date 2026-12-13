@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 08e42db
+ * pdfjsBuild = 5d82eac
  */
 
 ;// ./src/shared/util.js
@@ -2074,7 +2074,7 @@ class FloatingToolbar {
 }
 ;
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "2dee6119-366b-4124-ba18-c92ce5222ae7";
+const INTERNAL_EVT = "2ca8b82d-5d16-4402-afad-f3714fb09020";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -16088,6 +16088,7 @@ class TextLayer {
   #fonts = new Map();
   #imagesHandler = null;
   #lang = null;
+  #lastTextDiv = null;
   #hasTextLayerFonts = false;
   #ownerDocument;
   #pageHeight = 0;
@@ -16400,11 +16401,10 @@ class TextLayer {
         divStyle.transform = `matrix(${a * sx},${b * sx},${c * sy},${d * sy},0,0)`;
       }
       this.#container.append(textDiv);
+      this.#lastTextDiv = textDiv;
     }
     if (geom.hasEOL) {
-      const br = this.#ownerDocument.createElement("br");
-      br.setAttribute("role", "presentation");
-      this.#container.append(br);
+      this.#lastTextDiv?.firstChild.appendData("\n");
     }
   }
   #getWidthScale(text, fontFamily, fontSize, targetWidth, fontAdvance) {
@@ -18399,7 +18399,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "08e42db";
+const build = "5d82eac";
 
 ;// ./src/display/editor/color_picker.js
 
