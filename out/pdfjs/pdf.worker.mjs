@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 5d82eac
+ * pdfjsBuild = 2231167
  */
 /******/ var __webpack_modules__ = ({
 
@@ -4509,12 +4509,7 @@ class SquareAnnotation extends MarkupAnnotation {
           const y = points[5] + this.borderStyle.width / 2;
           const width = points[6] - points[4] - this.borderStyle.width;
           const height = points[3] - points[7] - this.borderStyle.width;
-          buffer.push(`${x} ${y} ${width} ${height} re`);
-          if (fillColor) {
-            buffer.push("B");
-          } else {
-            buffer.push("S");
-          }
+          buffer.push(`${x} ${y} ${width} ${height} re`, fillColor ? "B" : "S");
           return [points[0], points[7], points[2], points[3]];
         }
       });
@@ -4553,12 +4548,7 @@ class CircleAnnotation extends MarkupAnnotation {
           const yMid = y0 + (y1 - y0) / 2;
           const xOffset = (x1 - x0) / 2 * controlPointsDistance;
           const yOffset = (y1 - y0) / 2 * controlPointsDistance;
-          buffer.push(`${xMid} ${y1} m`, `${xMid + xOffset} ${y1} ${x1} ${yMid + yOffset} ${x1} ${yMid} c`, `${x1} ${yMid - yOffset} ${xMid + xOffset} ${y0} ${xMid} ${y0} c`, `${xMid - xOffset} ${y0} ${x0} ${yMid - yOffset} ${x0} ${yMid} c`, `${x0} ${yMid + yOffset} ${xMid - xOffset} ${y1} ${xMid} ${y1} c`, "h");
-          if (fillColor) {
-            buffer.push("B");
-          } else {
-            buffer.push("S");
-          }
+          buffer.push(`${xMid} ${y1} m`, `${xMid + xOffset} ${y1} ${x1} ${yMid + yOffset} ${x1} ${yMid} c`, `${x1} ${yMid - yOffset} ${xMid + xOffset} ${y0} ${xMid} ${y0} c`, `${xMid - xOffset} ${y0} ${x0} ${yMid - yOffset} ${x0} ${yMid} c`, `${x0} ${yMid + yOffset} ${xMid - xOffset} ${y1} ${xMid} ${y1} c`, "h", fillColor ? "B" : "S");
           return [points[0], points[7], points[2], points[3]];
         }
       });
@@ -28621,10 +28611,7 @@ class Type1Parser {
     return token;
   }
   readCharStrings(bytes, lenIV) {
-    if (lenIV === -1) {
-      return bytes;
-    }
-    return decrypt(bytes, CHAR_STRS_ENCRYPT_KEY, lenIV);
+    return lenIV === -1 ? bytes : decrypt(bytes, CHAR_STRS_ENCRYPT_KEY, lenIV);
   }
   extractFontProgram(properties) {
     const stream = this.stream;
@@ -70696,13 +70683,10 @@ class PDFWorkerStreamReader extends BasePDFStreamReader {
       value,
       done
     } = await this._reader.read();
-    if (done) {
-      return {
-        value: undefined,
-        done: true
-      };
-    }
-    return {
+    return done ? {
+      value: undefined,
+      done: true
+    } : {
       value: value.buffer,
       done: false
     };

@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 5d82eac
+ * pdfjsBuild = 2231167
  */
 
 ;// ./src/shared/util.js
@@ -2074,7 +2074,7 @@ class FloatingToolbar {
 }
 ;
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "2ca8b82d-5d16-4402-afad-f3714fb09020";
+const INTERNAL_EVT = "0c6fbb73-8888-415e-a4e8-4fffef436049";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -11446,11 +11446,7 @@ class CanvasGraphics {
       ctx.transform(...current.textMatrix);
     }
     ctx.translate(current.x, current.y + current.textRise);
-    if (fontDirection > 0) {
-      ctx.scale(textHScale, -1);
-    } else {
-      ctx.scale(textHScale, 1);
-    }
+    ctx.scale(textHScale, fontDirection > 0 ? -1 : 1);
     let patternFillTransform, patternStrokeTransform;
     const fillStrokeMode = current.textRenderingMode & TextRenderingMode.FILL_STROKE_MASK;
     const needsFill = fillStrokeMode === TextRenderingMode.FILL || fillStrokeMode === TextRenderingMode.FILL_STROKE;
@@ -18399,7 +18395,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "5d82eac";
+const build = "2231167";
 
 ;// ./src/display/editor/color_picker.js
 
