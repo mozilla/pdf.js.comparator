@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = d141fc1
+ * pdfjsBuild = 7820c99
  */
 /******/ var __webpack_modules__ = ({
 
@@ -20465,6 +20465,7 @@ const PatternType = {
   SHADING: 2
 };
 const NO_TEXT_RISE = Object.freeze([0, 0]);
+const ARABIC_PRESENTATION_FORMS_REGEXP = /[\ufb50-\ufdff\ufe80-\ufefc]/u;
 const deferred = Promise.resolve();
 const argIsDict = arg => arg instanceof primitives.Dict;
 function normalizeBlendMode(value, parsingArray = false) {
@@ -22221,6 +22222,7 @@ class PartialEvaluator {
     function resetTextMatrix() {
       textState.setTextMatrix(textState.textLineMatrix);
       textRuns.resetTracking();
+      actualText?.drawnRuns?.resetTracking();
     }
     function moveText(x, y) {
       textState.translateTextLineMatrix(x, y);
@@ -22270,6 +22272,7 @@ class PartialEvaluator {
       const wordSpacing = vertical ? -textState.wordSpacing : textState.wordSpacing;
       const charSpacingUnits = 1000 * charSpacing / fontSize * axisSign;
       const replacement = actualText?.text;
+      const drawnRuns = actualText ? actualText.drawnRuns : textRuns;
       const keepGlyphWhitespace = keepWhiteSpace || !!actualText;
       let rise = null;
       for (let i = 0, ii = glyphs.length; i < ii; i++) {
@@ -22285,13 +22288,13 @@ class PartialEvaluator {
           textLayerFonts?.addGlyph(font, " ", extent);
           textRuns.addSpace();
         } else if (actualText ? replacement : !isInvisibleFormatMark) {
+          let unicode = drawnRuns && (enableNormalization ? glyph.normalizedUnicode : glyph.unicode);
           const transform = getCurrentTextTransform(glyphTransform);
           const x = transform[4],
             y = transform[5];
           const endX = x + (vertical ? -transform[2] : transform[0]) * advance / 1000;
           const endY = y + (vertical ? -transform[3] : transform[1]) * advance / 1000;
-          const unicode = replacement ?? (enableNormalization ? glyph.normalizedUnicode : glyph.unicode);
-          if (unicode && Math.max(x, endX) >= viewBox[0] && Math.min(x, endX) <= viewBox[2] && Math.max(y, endY) >= viewBox[1] && Math.min(y, endY) <= viewBox[3]) {
+          if ((replacement ?? unicode) && Math.max(x, endX) >= viewBox[0] && Math.min(x, endX) <= viewBox[2] && Math.max(y, endY) >= viewBox[1] && Math.min(y, endY) <= viewBox[3]) {
             ensureTextStyle();
             rise ??= getTextRiseOffset(transform);
             if (axisSign < 0) {
@@ -22300,9 +22303,18 @@ class PartialEvaluator {
             }
             if (actualText) {
               actualText.addGlyph(loadedName, transform, rise, extent, charSpacingUnits, spaceWidth, vertical, isWhitespace);
-            } else {
-              textRuns.addGlyph(loadedName, transform, rise, unicode, glyph.isUnicodeVisual, extent, charSpacingUnits, spaceWidth, vertical);
-              textLayerFonts?.addGlyph(font, unicode, extent);
+            }
+            if (unicode) {
+              const space = actualText && isWhitespace;
+              if (space) {
+                drawnRuns.addSpace();
+              } else {
+                if (actualText && ARABIC_PRESENTATION_FORMS_REGEXP.test(glyph.unicode)) {
+                  unicode = glyph.unicode.normalize("NFKC");
+                }
+                drawnRuns.addGlyph(loadedName, transform, rise, unicode, glyph.isUnicodeVisual, extent, charSpacingUnits, spaceWidth, vertical);
+              }
+              textLayerFonts?.addGlyph(font, space ? " " : unicode, extent);
             }
           }
         }
@@ -53668,7 +53680,7 @@ class TextLayerFonts {
     return this.#advanceCodePoints.getOrInsertComputed(text, getAdvanceCodePoints);
   }
   addGlyph(font, unicode, advance) {
-    if (!unicode) {
+    if (!unicode || advance < 0) {
       return;
     }
     const {
@@ -54001,7 +54013,7 @@ class ActualText {
   #start = 0;
   #end = 0;
   #state;
-  constructor(text, level, collectCenters, state = null) {
+  constructor(text, level, collectCenters, state = null, drawnRuns = null) {
     this.text = text;
     this.level = level;
     this.#state = state;
@@ -54009,6 +54021,7 @@ class ActualText {
       chars: [...text],
       centers: []
     } : null;
+    this.drawnRuns = drawnRuns;
   }
   addGlyph(fontName, transform, rise, advance, charSpacing, spaceWidth, vertical, isWhitespace) {
     const axis = vertical ? 2 : 0;
@@ -54065,6 +54078,7 @@ class ActualText {
     }
   }
   emit(textRuns) {
+    this.drawnRuns?.flush();
     if (!this.#first || this.#state?.emitted) {
       return;
     }
@@ -54951,6 +54965,19 @@ function layoutRun(entry, font, items) {
     layoutSpan(entry, font, items, 0, last, visualText);
     return;
   }
+  if (run.isActualText) {
+    const {
+      advance,
+      charSpacing
+    } = glyphs[0];
+    const codePoints = [];
+    const width = getTextAdvance(item.str, font, codePoints) + (codePoints.length - 1) * charSpacing;
+    if (Math.abs(width - advance) <= POSITION_TOLERANCE / run.scale) {
+      item.letterSpacing = charSpacing / 1000;
+      items.push(item);
+      return;
+    }
+  }
   let first = 0;
   for (let i = 0; i <= last; i++) {
     const glyph = glyphs[i];
@@ -55781,13 +55808,32 @@ class TextExtraction {
       return new ActualText("", level, false);
     }
     const text = (0,string_utils.stringToPDFString)(replacement).replaceAll(/[\t\n\v\f\r\u0085\p{Zl}\p{Zp}]+/gu, " ").replaceAll(/\p{Cc}/gu, "");
-    return /^\p{Cf}+$/u.test(text) ? null : new ActualText(enableNormalization ? (0,util.normalizeUnicode)(text) : text, level, !!this.#intersector, state);
+    if (/^\p{Cf}+$/u.test(text)) {
+      return null;
+    }
+    return new ActualText(enableNormalization ? (0,util.normalizeUnicode)(text) : text, level, !!this.#intersector, state, text && this.fonts ? new TextRuns(run => this.#prepareRun(run), this) : null);
   }
-  collect(chunk) {
-    this.chunkCount++;
+  #prepareRun(run, intersector = null) {
+    if (!run.glyphs) {
+      if (run.hasEOL) {
+        intersector?.addExtraChar("\n");
+      }
+      return null;
+    }
     const {
       fonts
     } = this;
+    const font = this.#fonts.get(run.fontName);
+    const unmirrored = hasReflectedBaseline(run);
+    inferSpaces(run, fonts, font, unmirrored);
+    if (intersector) {
+      intersectRun(intersector, run);
+      return null;
+    }
+    return getBidiRun(run, unmirrored, fonts, font);
+  }
+  collect(chunk) {
+    this.chunkCount++;
     const intersector = this.#intersector;
     const {
       items,
@@ -55796,23 +55842,12 @@ class TextExtraction {
     } = chunk;
     for (let i = 0, ii = items.length; i < ii; i++) {
       const run = items[i];
-      if (!run.glyphs) {
-        if (run.hasEOL) {
-          intersector?.addExtraChar("\n");
-        }
-        continue;
+      const entry = this.#prepareRun(run, intersector);
+      if (entry) {
+        run.bidiRun = entry;
+        items[i] = entry;
+        this.#hasRTL ||= entry.item.dir === "rtl" || entry.bidiContext?.hasRTL;
       }
-      const font = this.#fonts.get(run.fontName);
-      const unmirrored = hasReflectedBaseline(run);
-      inferSpaces(run, fonts, font, unmirrored);
-      if (intersector) {
-        intersectRun(intersector, run);
-        continue;
-      }
-      const entry = getBidiRun(run, unmirrored, fonts, font);
-      run.bidiRun = entry;
-      items[i] = entry;
-      this.#hasRTL ||= entry.item.dir === "rtl" || entry.bidiContext?.hasRTL;
     }
     if (intersector) {
       return;
