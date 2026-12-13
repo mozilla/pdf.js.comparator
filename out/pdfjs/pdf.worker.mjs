@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 2231167
+ * pdfjsBuild = d141fc1
  */
 /******/ var __webpack_modules__ = ({
 
@@ -1306,8 +1306,8 @@ var object_loader = __webpack_require__(3047);
 var operator_list = __webpack_require__(8857);
 // EXTERNAL MODULE: ./src/core/evaluator_utils.js
 var evaluator_utils = __webpack_require__(5275);
-// EXTERNAL MODULE: ./src/core/text_extraction.js + 1 modules
-var text_extraction = __webpack_require__(3488);
+// EXTERNAL MODULE: ./src/core/text_extraction.js + 2 modules
+var text_extraction = __webpack_require__(2139);
 // EXTERNAL MODULE: ./src/core/encodings.js
 var encodings = /*#__PURE__*/__webpack_require__(8294);
 ;// ./src/core/annotation.js
@@ -13533,8 +13533,8 @@ var decode_stream = __webpack_require__(4563);
 var string_utils = __webpack_require__(5389);
 // EXTERNAL MODULE: ./src/core/struct_tree.js
 var struct_tree = __webpack_require__(8802);
-// EXTERNAL MODULE: ./src/core/text_extraction.js + 1 modules
-var text_extraction = __webpack_require__(3488);
+// EXTERNAL MODULE: ./src/core/text_extraction.js + 2 modules
+var text_extraction = __webpack_require__(2139);
 // EXTERNAL MODULE: ./src/core/wasm_image.js
 var wasm_image = __webpack_require__(5412);
 ;// ./src/core/xref.js
@@ -19427,6 +19427,8 @@ var fonts = __webpack_require__(837);
 var core_pattern = __webpack_require__(918);
 // EXTERNAL MODULE: ./src/core/encodings.js
 var encodings = /*#__PURE__*/__webpack_require__(8294);
+// EXTERNAL MODULE: ./src/core/unicode.js
+var core_unicode = __webpack_require__(115);
 // EXTERNAL MODULE: ./src/core/evaluator_utils.js
 var evaluator_utils = __webpack_require__(5275);
 // EXTERNAL MODULE: ./src/core/standard_fonts.js
@@ -19802,12 +19804,8 @@ function getFontSubstitution(systemFontCache, idFactory, baseFontName, standardF
   return substitutionInfo;
 }
 ;
-// EXTERNAL MODULE: ./src/core/glyphlist.js
-var glyphlist = __webpack_require__(8270);
 // EXTERNAL MODULE: ./src/core/metrics.js
 var metrics = __webpack_require__(629);
-// EXTERNAL MODULE: ./src/core/unicode.js
-var core_unicode = __webpack_require__(115);
 ;// ./external/hellbox/hellbox.js
 function font_data_files(family, bold, italic, weight, stem_v, italic_angle) {
   try {
@@ -20412,10 +20410,9 @@ var murmurhash3 = /*#__PURE__*/__webpack_require__(7651);
 var core_image = __webpack_require__(8545);
 // EXTERNAL MODULE: ./src/core/string_utils.js
 var string_utils = __webpack_require__(5389);
-// EXTERNAL MODULE: ./src/core/text_extraction.js + 1 modules
-var text_extraction = __webpack_require__(3488);
+// EXTERNAL MODULE: ./src/core/text_extraction.js + 2 modules
+var text_extraction = __webpack_require__(2139);
 ;// ./src/core/evaluator.js
-
 
 
 
@@ -22781,7 +22778,7 @@ class PartialEvaluator {
       }
       encoding[charCode] = glyphName;
     }
-    const glyphsUnicodeMap = (0,glyphlist.getGlyphsUnicode)();
+    const glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)();
     for (const charcode in encoding) {
       let glyphName = encoding[charcode];
       if (glyphName === "") {
@@ -29383,7 +29380,7 @@ function adjustTrueTypeToUnicode(properties, isSymbolicFont, nameRecords) {
   }
   const encoding = encodings.WinAnsiEncoding;
   const toUnicode = new char_code_map.CharCodeMap(),
-    glyphsUnicodeMap = (0,glyphlist.getGlyphsUnicode)();
+    glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)();
   for (const charCode in encoding) {
     const glyphName = encoding[charCode];
     if (glyphName === "") {
@@ -29408,7 +29405,7 @@ function adjustType1ToUnicode(properties, builtInEncoding) {
     return;
   }
   const toUnicode = new char_code_map.CharCodeMap(),
-    glyphsUnicodeMap = (0,glyphlist.getGlyphsUnicode)();
+    glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)();
   for (const charCode in builtInEncoding) {
     if (properties.hasEncoding) {
       if (properties.baseEncodingName || properties.differences.has(+charCode)) {
@@ -29428,7 +29425,7 @@ function getUnicodeForGlyphBaseName(glyphName, glyphsUnicodeMap) {
 }
 function fillToUnicodeFromGlyphNames(toUnicode, charCodeToGlyphId, glyphNames, hasGlyph) {
   const map = new char_code_map.CharCodeMap(),
-    glyphsUnicodeMap = (0,glyphlist.getGlyphsUnicode)();
+    glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)();
   for (const [charCode, glyphId] of charCodeToGlyphId) {
     if (toUnicode.has(charCode) || !hasGlyph(glyphId)) {
       continue;
@@ -52724,7 +52721,7 @@ class StructTreePage {
 
 /***/ },
 
-/***/ 3488
+/***/ 2139
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 
@@ -53822,9 +53819,13 @@ class TextLayerFonts {
 ;
 // EXTERNAL MODULE: ./src/core/core_utils.js
 var core_utils = __webpack_require__(5399);
+;// ./src/core/accent_tables.js
+const SpacingAccents = new Map([["\u005e", ["\u0302", true]], ["\u0060", ["\u0300", true]], ["\u00a8", ["\u0308", true]], ["\u00af", ["\u0304", true]], ["\u00b4", ["\u0301", true]], ["\u00b8", ["\u0327", false]], ["\u02c6", ["\u0302", true]], ["\u02c7", ["\u030c", true]], ["\u02c9", ["\u0304", true]], ["\u02ca", ["\u0301", true]], ["\u02cb", ["\u0300", true]], ["\u02d8", ["\u0306", true]], ["\u02d9", ["\u0307", true]], ["\u02da", ["\u030a", true]], ["\u02db", ["\u0328", false]], ["\u02dc", ["\u0303", true]], ["\u02dd", ["\u030b", true]], ["\u037a", ["\u0345", false]], ["\u0384", ["\u0301", true]], ["\u0385", ["\u0308\u0301", true]], ["\u1fbd", ["\u0313", true]], ["\u1fbf", ["\u0313", true]], ["\u1fc0", ["\u0342", true]], ["\u1fc1", ["\u0308\u0342", true]], ["\u1fcd", ["\u0313\u0300", true]], ["\u1fce", ["\u0313\u0301", true]], ["\u1fcf", ["\u0313\u0342", true]], ["\u1fdd", ["\u0314\u0300", true]], ["\u1fde", ["\u0314\u0301", true]], ["\u1fdf", ["\u0314\u0342", true]], ["\u1fed", ["\u0308\u0300", true]], ["\u1fee", ["\u0308\u0301", true]], ["\u1fef", ["\u0300", true]], ["\u1ffd", ["\u0301", true]], ["\u1ffe", ["\u0314", true]], ["\u2017", ["\u0333", false]], ["\u203e", ["\u0305", true]], ["\u2e2f", ["\u033e", true]], ["\u309b", ["\u3099", false]], ["\u309c", ["\u309a", false]], ["\ua67f", ["\ua67d", true]], ["\ufc5e", ["\u064c\u0651", false]], ["\ufc5f", ["\u064d\u0651", false]], ["\ufc60", ["\u064e\u0651", false]], ["\ufc61", ["\u064f\u0651", false]], ["\ufc62", ["\u0650\u0651", false]], ["\ufc63", ["\u0651\u0670", false]], ["\ufe49", ["\u0305", true]], ["\ufe4a", ["\u0305", true]], ["\ufe4b", ["\u0305", true]], ["\ufe4c", ["\u0305", true]], ["\ufe70", ["\u064b", false]], ["\ufe72", ["\u064c", false]], ["\ufe74", ["\u064d", false]], ["\ufe76", ["\u064e", false]], ["\ufe78", ["\u064f", false]], ["\ufe7a", ["\u0650", false]], ["\ufe7c", ["\u0651", false]], ["\ufe7e", ["\u0652", false]], ["\uff3e", ["\u0302", true]], ["\uff40", ["\u0300", true]], ["\uffe3", ["\u0304", true]]]);
+
 // EXTERNAL MODULE: ./src/core/string_utils.js
 var string_utils = __webpack_require__(5389);
 ;// ./src/core/text_extraction.js
+
 
 
 
@@ -53841,6 +53842,8 @@ const MAX_INLINE_SPACE = 600;
 const MAX_LINE_GAP = 2;
 const MAX_LINE_RUNS = 32;
 const NON_SPACING_MARK = /^\p{Mn}+$/u;
+const ACCENT_BASE = /^(?!\p{Lm})\p{L}\p{M}*$/u;
+const MAX_ACCENT_SLANT = 0.5;
 const LINE_END = Symbol("line end");
 const MAX_LINE_GROUP_DEPTH = 8;
 const MAX_ZERO_ADVANCE_SHIFT = 2000;
@@ -54112,7 +54115,7 @@ class TextRuns {
     }
     const joined = !this.#space && !!this.#prevRun?.isActualText;
     this.#textExtraction.addReplacementGlyph(fontName, unicode, advance);
-    this.addGlyph(fontName, start ? transformAt(transform, start, vertical) : transform, rise, unicode, false, advance, charSpacing, spaceWidth, vertical, singleGlyph);
+    this.addGlyph(fontName, start ? transformAt(transform, start, vertical) : transform, rise, unicode, false, advance, charSpacing, spaceWidth, vertical, singleGlyph, true);
     const run = this.#run;
     if (run && !singleGlyph) {
       run.isActualText = true;
@@ -54126,7 +54129,7 @@ class TextRuns {
       this.flush();
     }
   }
-  #handleZeroAdvance(fontName, transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, spaceWidth, vertical) {
+  #handleZeroAdvance(fontName, transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, spaceWidth, vertical, isActualText) {
     const held = this.#zeroAdvance;
     const zeroAdvance = !vertical && advance === 0 && transform[0] * transform[3] - transform[1] * transform[2] > 0;
     const holdLetter = zeroAdvance && (0,bidi.isRtlGlyph)(unicode);
@@ -54167,6 +54170,7 @@ class TextRuns {
       textRise,
       unicode,
       isUnicodeVisual,
+      isActualText,
       charSpacing,
       spaceWidth,
       space: this.#space,
@@ -54210,15 +54214,15 @@ class TextRuns {
     for (const zero of held) {
       this.#space = zero.space;
       this.#trackingStart = zero.trackingStart;
-      this.addGlyph(zero.fontName, zero.transform, zero.textRise, zero.unicode, zero.isUnicodeVisual, 0, zero.charSpacing, zero.spaceWidth, false, false);
+      this.addGlyph(zero.fontName, zero.transform, zero.textRise, zero.unicode, zero.isUnicodeVisual, 0, zero.charSpacing, zero.spaceWidth, false, false, zero.isActualText);
     }
     this.#space ||= space;
     this.#trackingStart ||= trackingStart;
   }
-  addGlyph(fontName, transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, spaceWidth, vertical, lookAhead = true) {
+  addGlyph(fontName, transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, spaceWidth, vertical, lookAhead = true, isActualText = false) {
     let held;
     if ((this.#zeroAdvance.length || !vertical && advance === 0) && lookAhead) {
-      held = this.#handleZeroAdvance(fontName, transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, spaceWidth, vertical);
+      held = this.#handleZeroAdvance(fontName, transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, spaceWidth, vertical, isActualText);
       if (held === false) {
         return;
       }
@@ -54257,10 +54261,14 @@ class TextRuns {
       const shift = Math.abs(lineShift);
       const run = this.#run;
       const sameFontAndAxes = prevFontName === fontName && sameAxes;
-      if (run && sameFontAndAxes && !this.#space && shift <= height && isZeroWidth(unicode)) {
+      const canAttach = run && sameFontAndAxes && !this.#space;
+      if (canAttach && shift <= height && isZeroWidth(unicode)) {
         base.unicode += unicode;
         base.advance += advance;
         base.charSpacing += charSpacing;
+        return;
+      }
+      if (canAttach && !vertical && !held && !isActualText && !base.isActualText && this.#composeSpacingAccent(transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, along)) {
         return;
       }
       const rtl = along < 0 && !vertical && sameAxes && a * transform[3] - b * transform[2] > 0 && (0,bidi.isRtlGlyph)(unicode) && (0,bidi.isRtlGlyph)(base.unicode);
@@ -54341,6 +54349,9 @@ class TextRuns {
       }
     }
     const glyph = createGlyph(unicode, isUnicodeVisual, offset, advance, charSpacing, space, trackingStart);
+    if (isActualText) {
+      glyph.isActualText = true;
+    }
     if (mark) {
       glyph.unicode += mark.unicode;
       glyph.charSpacing += mark.charSpacing;
@@ -54351,6 +54362,52 @@ class TextRuns {
     this.#prevGlyph = glyph;
     this.#prevTransform.set(transform);
     this.#prevTextRise = textRise;
+  }
+  #composeSpacingAccent(transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, along) {
+    const run = this.#run;
+    const previous = this.#prevGlyph;
+    const prevTransform = this.#prevTransform;
+    const previousAccent = SpacingAccents.get(previous.unicode);
+    const accent = previousAccent ?? SpacingAccents.get(unicode);
+    if (!accent) {
+      return false;
+    }
+    let letter = previousAccent ? unicode : previous.unicode;
+    if (!ACCENT_BASE.test(letter)) {
+      return false;
+    }
+    const origin = [transform[4], transform[5]];
+    util.Util.applyInverseTransform(origin, prevTransform);
+    const centerOffset = 1000 * origin[0] + (advance - previous.advance) / 2;
+    const rise = (previousAccent ? -1000 : 1000) * origin[1];
+    const letterAdvance = previousAccent ? advance : previous.advance;
+    const tolerance = letterAdvance / 4 + Math.max(0, rise) * MAX_ACCENT_SLANT;
+    if (!(Math.abs(rise) <= 500 && Math.abs(centerOffset) <= tolerance)) {
+      return false;
+    }
+    if (previousAccent) {
+      if (run.glyphs.length === 1) {
+        if (run.leadingSpace) {
+          run.leadingSpace.width = Math.max(0, run.leadingSpace.width + along);
+        }
+        run.transform.set(transform);
+      } else {
+        previous.offset += along / run.scale;
+      }
+      previous.advance = advance;
+      previous.charSpacing = charSpacing;
+      previous.isUnicodeVisual = isUnicodeVisual;
+      prevTransform.set(transform);
+      this.#prevTextRise = textRise;
+    }
+    this.#trackingStart = false;
+    const [marks, above] = accent;
+    if (above) {
+      letter = letter.replace("\u0131", "i").replace("\u0237", "j");
+    }
+    previous.unicode = (letter + marks).normalize("NFC");
+    this.#textExtraction.addReplacementGlyph(run.fontName, previous.unicode, previous.advance);
+    return true;
   }
   addEmptyText(transform, textRise, vertical) {
     this.#replayZeroAdvance();
@@ -55924,48 +55981,62 @@ class IdentityToUnicodeMap {
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   clearUnicodeCaches: () => (/* binding */ clearUnicodeCaches),
 /* harmony export */   getCharUnicodeCategory: () => (/* binding */ getCharUnicodeCategory),
+/* harmony export */   getGlyphsUnicodeForText: () => (/* binding */ getGlyphsUnicodeForText),
 /* harmony export */   getUnicodeForGlyph: () => (/* binding */ getUnicodeForGlyph),
 /* harmony export */   getUnicodeRangeFor: () => (/* binding */ getUnicodeRangeFor),
 /* harmony export */   mapSpecialUnicodeValues: () => (/* binding */ mapSpecialUnicodeValues)
 /* harmony export */ });
-/* harmony import */ var _core_utils_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(5399);
+/* harmony import */ var _glyphlist_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8270);
+/* harmony import */ var _core_utils_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(5399);
 
-const getSpecialPUASymbols = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getLookupTableFactory)(function (t) {
-  t[63721] = 0x00a9;
-  t[63193] = 0x00a9;
-  t[63720] = 0x00ae;
-  t[63194] = 0x00ae;
-  t[63722] = 0x2122;
-  t[63195] = 0x2122;
-  t[63717] = 0x203e;
-  t[63718] = 0x23d0;
-  t[63719] = 0x23af;
-  t[63732] = 0x23aa;
-  t[63733] = 0x23ae;
-  t[63729] = 0x23a7;
-  t[63730] = 0x23a8;
-  t[63731] = 0x23a9;
-  t[63740] = 0x23ab;
-  t[63741] = 0x23ac;
-  t[63742] = 0x23ad;
-  t[63726] = 0x23a1;
-  t[63727] = 0x23a2;
-  t[63728] = 0x23a3;
-  t[63737] = 0x23a4;
-  t[63738] = 0x23a5;
-  t[63739] = 0x23a6;
-  t[63723] = 0x239b;
-  t[63724] = 0x239c;
-  t[63725] = 0x239d;
-  t[63734] = 0x239e;
-  t[63735] = 0x239f;
-  t[63736] = 0x23a0;
+
+const StandardGlyphsUnicode = {
+  dotlessj: 0x0237,
+  copyrightsans: 0x00a9,
+  copyrightserif: 0x00a9,
+  registersans: 0x00ae,
+  registerserif: 0x00ae,
+  trademarksans: 0x2122,
+  trademarkserif: 0x2122,
+  radicalex: 0x203e,
+  arrowvertex: 0x23d0,
+  arrowhorizex: 0x23af,
+  braceex: 0x23aa,
+  integralex: 0x23ae,
+  bracelefttp: 0x23a7,
+  braceleftmid: 0x23a8,
+  braceleftbt: 0x23a9,
+  bracerighttp: 0x23ab,
+  bracerightmid: 0x23ac,
+  bracerightbt: 0x23ad,
+  bracketlefttp: 0x23a1,
+  bracketleftex: 0x23a2,
+  bracketleftbt: 0x23a3,
+  bracketrighttp: 0x23a4,
+  bracketrightex: 0x23a5,
+  bracketrightbt: 0x23a6,
+  parenlefttp: 0x239b,
+  parenleftex: 0x239c,
+  parenleftbt: 0x239d,
+  parenrighttp: 0x239e,
+  parenrightex: 0x239f,
+  parenrightbt: 0x23a0
+};
+let glyphsUnicodeForText;
+function getGlyphsUnicodeForText() {
+  return glyphsUnicodeForText ??= Object.assign(Object.create((0,_glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.getGlyphsUnicode)()), StandardGlyphsUnicode);
+}
+const getSpecialPUASymbols = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_1__.getLookupTableFactory)(t => {
+  const glyphsUnicode = (0,_glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.getGlyphsUnicode)();
+  for (const [name, unicode] of Object.entries(StandardGlyphsUnicode)) {
+    t[glyphsUnicode[name]] = unicode;
+  }
 });
 function mapSpecialUnicodeValues(code) {
   if (code >= 0xfff0 && code <= 0xffff) {
     return 0;
   } else if (code >= 0xf600 && code <= 0xf8ff) {
-    return getSpecialPUASymbols()[code] || code;
+    return getSpecialPUASymbols()[code] ?? code;
   } else if (code === 0x00ad) {
     return 0x002d;
   }
