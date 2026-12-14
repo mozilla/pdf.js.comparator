@@ -7,7 +7,7 @@
     "abseil": {
       "repo": "https://github.com/abseil/abseil-cpp.git",
       "ref": "HEAD",
-      "commit": "5d5153b6610dd469c478641a1761d77452873424"
+      "commit": "e1528129d545d25a67c6e99745d29e8eb7a1b101"
     },
     "fast_float": {
       "repo": "https://github.com/fastfloat/fast_float.git",
@@ -22,8 +22,8 @@
     "highway": {
       "repo": "https://github.com/google/highway.git",
       "ref": "HEAD",
-      "commit": "0726824ed51f0703729a438b56a4d58a0337be3c"
+      "commit": "e1e9254630e7b67beaf8011928369fb64712c09e"
     }
   },
-  "fingerprint": "pdfium=6c45ecb39165223f252767047adee1c487c5a676;fast_float=7b546290044a3ad1f44ca7a36f42356048cc4f57;abseil=5d5153b6610dd469c478641a1761d77452873424;dragonbox=beeeef91cf6fef89a4d4ba5e95d47ca64ccb3a44;highway=0726824ed51f0703729a438b56a4d58a0337be3c"
+  "fingerprint": "pdfium=6c45ecb39165223f252767047adee1c487c5a676;fast_float=7b546290044a3ad1f44ca7a36f42356048cc4f57;abseil=e1528129d545d25a67c6e99745d29e8eb7a1b101;dragonbox=beeeef91cf6fef89a4d4ba5e95d47ca64ccb3a44;highway=e1e9254630e7b67beaf8011928369fb64712c09e"
 }
