@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 7820c99
+ * pdfjsBuild = 7e14904
  */
 
 ;// ./src/shared/util.js
@@ -2068,7 +2068,7 @@ class FloatingToolbar {
 }
 ;
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "98adc4fd-d958-4bef-8fda-c7db2d5b09d5";
+const INTERNAL_EVT = "86b3d66f-62e0-4c6a-a36a-0e040eccb73c";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -18389,7 +18389,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "7820c99";
+const build = "7e14904";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -18776,7 +18776,19 @@ class ColorConverters {
 }
 const DateFormats = (/* unused pure expression or super */ null && (["m/d", "m/d/yy", "mm/dd/yy", "mm/yy", "d-mmm", "d-mmm-yy", "dd-mmm-yy", "yy-mm-dd", "mmm-yy", "mmmm-yy", "mmm d, yyyy", "mmmm d, yyyy", "m/d/yy h:MM tt", "m/d/yy HH:MM"]));
 const TimeFormats = (/* unused pure expression or super */ null && (["HH:MM", "h:MM tt", "HH:MM:ss", "h:MM:ss tt"]));
-
+function getOptionIndices(exportValues, values, preferred = []) {
+  const remaining = [].concat(values ?? []);
+  const indices = new Set();
+  for (const i of [...preferred, ...exportValues.keys()]) {
+    const j = remaining.indexOf(exportValues[i]);
+    if (j !== -1 && !indices.has(i)) {
+      remaining.splice(j, 1);
+      indices.add(i);
+    }
+  }
+  return [...indices].sort((a, b) => a - b);
+}
+;
 ;// ./src/display/svg_factory.js
 
 class BaseSVGFactory {
@@ -19884,7 +19896,8 @@ class LinkAnnotationElement extends AnnotationElement {
             {
               const value = field.defaultValue || "";
               storage.setValue(id, {
-                value
+                value,
+                indices: undefined
               });
               break;
             }
@@ -20598,9 +20611,6 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
     this.container.classList.add("choiceWidgetAnnotation");
     const storage = this.annotationStorage;
     const id = this.data.id;
-    const storedData = storage.getValue(id, {
-      value: this.data.fieldValue
-    });
     const selectElement = document.createElement("select");
     GetElementsByNameSet.add(selectElement);
     selectElement.setAttribute("data-element-id", id);
@@ -20608,18 +20618,27 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
     this._setRequired(selectElement, this.data.required);
     selectElement.name = this.data.fieldName;
     selectElement.tabIndex = 0;
-    let addAnEmptyEntry = this.data.combo && this.data.options.length > 0;
     if (!this.data.combo) {
       selectElement.size = this.data.options.length;
       if (this.data.multiSelect) {
         selectElement.multiple = true;
       }
     }
-    selectElement.addEventListener("resetform", event => {
-      const defaultValue = this.data.defaultFieldValue;
-      for (const option of selectElement.options) {
-        option.selected = option.value === defaultValue;
+    const getOptions = () => Array.prototype.filter.call(selectElement.options, o => !o.hidden);
+    const getIndices = () => getOptions().flatMap((option, i) => option.selected ? i : []);
+    const selectIndices = indices => {
+      const set = new Set(indices);
+      for (const [i, option] of getOptions().entries()) {
+        option.selected = set.has(i);
       }
+      return indices;
+    };
+    const selectValues = (values, preferred = getIndices()) => {
+      const exportValues = getOptions().map(o => o.value);
+      return selectIndices(getOptionIndices(exportValues, values, preferred));
+    };
+    selectElement.addEventListener("resetform", () => {
+      selectValues(this.data.defaultFieldValue, []);
     });
     const fixDisplayValue = (option, value) => {
       const newValue = value.replaceAll(" ", "\u00A0");
@@ -20632,14 +20651,12 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
       const optionElement = document.createElement("option");
       fixDisplayValue(optionElement, option.displayValue);
       optionElement.value = option.exportValue;
-      if (storedData.value.includes(option.exportValue)) {
-        optionElement.setAttribute("selected", true);
-        addAnEmptyEntry = false;
-      }
       selectElement.append(optionElement);
     }
+    const stored = storage.getRawValue(id);
+    const selected = stored?.value === undefined ? selectIndices(this.data.selectedIndices) : selectValues(stored.value, stored.indices ?? []);
     let removeEmptyEntry = null;
-    if (addAnEmptyEntry) {
+    if (this.data.combo && this.data.options.length > 0 && !selected.length) {
       const noneOptionElement = document.createElement("option");
       noneOptionElement.value = " ";
       noneOptionElement.setAttribute("hidden", true);
@@ -20664,6 +20681,16 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
       return Array.prototype.filter.call(options, option => option.selected).map(option => option[name]);
     };
     let selectedValues = getValue(false);
+    const storeSelection = (data = null) => {
+      const entry = {
+        value: getValue(true),
+        indices: getIndices(),
+        ...data
+      };
+      storage.setValue(id, entry);
+      selectedValues = getValue(false);
+      return entry;
+    };
     const getItems = event => {
       const options = event.target.options;
       return Array.prototype.map.call(options, option => ({
@@ -20676,15 +20703,8 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
         const actions = {
           value(event) {
             removeEmptyEntry?.();
-            const value = event.detail.value;
-            const values = new Set(Array.isArray(value) ? value : [value]);
-            for (const option of selectElement.options) {
-              option.selected = values.has(option.value);
-            }
-            storage.setValue(id, {
-              value: getValue(true)
-            });
-            selectedValues = getValue(false);
+            selectValues(event.detail.value);
+            storeSelection();
           },
           multipleSelection(event) {
             selectElement.multiple = true;
@@ -20700,21 +20720,18 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
                 options[0].selected = true;
               }
             }
-            storage.setValue(id, {
-              value: getValue(true),
+            storeSelection({
               items: getItems(event)
             });
-            selectedValues = getValue(false);
           },
           clear(event) {
             while (selectElement.length !== 0) {
               selectElement.remove(0);
             }
-            storage.setValue(id, {
+            storeSelection({
               value: null,
               items: []
             });
-            selectedValues = getValue(false);
           },
           insert(event) {
             const {
@@ -20731,11 +20748,9 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
             } else {
               selectElement.append(optionElement);
             }
-            storage.setValue(id, {
-              value: getValue(true),
+            storeSelection({
               items: getItems(event)
             });
-            selectedValues = getValue(false);
           },
           items(event) {
             const {
@@ -20757,21 +20772,13 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
             if (selectElement.options.length > 0) {
               selectElement.options[0].selected = true;
             }
-            storage.setValue(id, {
-              value: getValue(true),
+            storeSelection({
               items: getItems(event)
             });
-            selectedValues = getValue(false);
           },
           indices(event) {
-            const indices = new Set(event.detail.indices);
-            for (const option of event.target.options) {
-              option.selected = indices.has(option.index);
-            }
-            storage.setValue(id, {
-              value: getValue(true)
-            });
-            selectedValues = getValue(false);
+            selectIndices(event.detail.indices);
+            storeSelection();
           },
           editable(event) {
             event.target.disabled = !event.detail.editable;
@@ -20780,18 +20787,19 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
         this._dispatchEventFromSandbox(actions, jsEvent);
       });
       selectElement.addEventListener("input", event => {
-        const exportValue = getValue(true);
-        const change = getValue(false);
-        storage.setValue(id, {
-          value: exportValue
-        });
+        const value = selectedValues;
+        const {
+          value: changeEx,
+          indices: changeIndices
+        } = storeSelection();
         event.preventDefault();
         this._dispatchDOMEventInSandbox({
           id,
           name: "Keystroke",
-          value: selectedValues,
-          change,
-          changeEx: exportValue,
+          value,
+          change: selectedValues,
+          changeEx,
+          changeIndices,
           willCommit: false,
           commitKey: 1,
           keyDown: false
@@ -20799,11 +20807,7 @@ class ChoiceWidgetAnnotationElement extends WidgetAnnotationElement {
       });
       this._setEventListeners(selectElement, null, [["focus", "Focus"], ["blur", "Blur"], ["mousedown", "Mouse Down"], ["mouseenter", "Mouse Enter"], ["mouseleave", "Mouse Exit"], ["mouseup", "Mouse Up"], ["input", "Action"], ["input", "Validate"]], event => event.target.value);
     } else {
-      selectElement.addEventListener("input", function (event) {
-        storage.setValue(id, {
-          value: getValue(true)
-        });
-      });
+      selectElement.addEventListener("input", () => storeSelection());
     }
     if (this.data.combo) {
       this._setTextStyle(selectElement);

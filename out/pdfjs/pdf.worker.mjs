@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 7820c99
+ * pdfjsBuild = 7e14904
  */
 /******/ var __webpack_modules__ = ({
 
@@ -1279,7 +1279,19 @@ class ColorConverters {
 }
 const DateFormats = ["m/d", "m/d/yy", "mm/dd/yy", "mm/yy", "d-mmm", "d-mmm-yy", "dd-mmm-yy", "yy-mm-dd", "mmm-yy", "mmmm-yy", "mmm d, yyyy", "mmmm d, yyyy", "m/d/yy h:MM tt", "m/d/yy HH:MM"];
 const TimeFormats = ["HH:MM", "h:MM tt", "HH:MM:ss", "h:MM:ss tt"];
-
+function getOptionIndices(exportValues, values, preferred = []) {
+  const remaining = [].concat(values ?? []);
+  const indices = new Set();
+  for (const i of [...preferred, ...exportValues.keys()]) {
+    const j = remaining.indexOf(exportValues[i]);
+    if (j !== -1 && !indices.has(i)) {
+      remaining.splice(j, 1);
+      indices.add(i);
+    }
+  }
+  return [...indices].sort((a, b) => a - b);
+}
+;
 // EXTERNAL MODULE: ./src/core/base_stream.js
 var base_stream = __webpack_require__(1834);
 // EXTERNAL MODULE: ./src/core/bidi.js + 1 modules
@@ -2729,6 +2741,9 @@ class WidgetAnnotation extends Annotation {
     }
   }
   amendSavedDict(annotationStorage, dict) {}
+  _isFieldValue(value, annotationStorage) {
+    return Array.isArray(value) && Array.isArray(this.data.fieldValue) && (0,util.isArrayEqual)(value, this.data.fieldValue);
+  }
   setValue(dict, value, xref, changes) {
     const {
       dict: parentDict,
@@ -2757,7 +2772,7 @@ class WidgetAnnotation extends Annotation {
       }
       value ||= this.data.fieldValue;
     }
-    if (rotation === undefined && !this._hasValueFromXFA && Array.isArray(value) && Array.isArray(this.data.fieldValue) && (0,util.isArrayEqual)(value, this.data.fieldValue) && flags === undefined) {
+    if (rotation === undefined && !this._hasValueFromXFA && this._isFieldValue(value, annotationStorage) && flags === undefined) {
       return;
     }
     if (rotation === undefined) {
@@ -2878,10 +2893,11 @@ class WidgetAnnotation extends Annotation {
     ;(0,util.assert)(typeof value === "string", "Expected `value` to be a string.");
     value = value.trimEnd();
     if (this.data.combo) {
-      const option = this.data.options.find(({
-        exportValue
-      }) => value === exportValue);
-      value = option?.displayValue || value;
+      const [index] = this._getSelectedIndices(annotationStorage);
+      const option = this.data.options[index];
+      if (option?.exportValue === value) {
+        value = option.displayValue || value;
+      }
     }
     if (value === "") {
       return `/Tx BMC q ${colors}Q EMC`;
@@ -3884,8 +3900,12 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
       dict,
       xref
     } = params;
-    this.indices = dict.getArray("I");
-    this.hasIndices = Array.isArray(this.indices) && this.indices.length > 0;
+    const indices = (0,core_utils.getInheritableProperty)({
+      dict,
+      key: "I",
+      getArray: true
+    });
+    this.hasIndices = Array.isArray(indices) && indices.length > 0;
     this.data.options = [];
     const options = (0,core_utils.getInheritableProperty)({
       dict,
@@ -3908,13 +3928,9 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
         this.data.fieldValue ||= [];
       }
     } else {
-      this.data.fieldValue = [];
       const ii = this.data.options.length;
-      for (const i of this.indices) {
-        if (Number.isInteger(i) && i >= 0 && i < ii) {
-          this.data.fieldValue.push(this.data.options[i].exportValue);
-        }
-      }
+      this.data.selectedIndices = indices.filter(i => Number.isInteger(i) && i >= 0 && i < ii);
+      this.data.fieldValue = this.data.selectedIndices.map(i => this.data.options[i].exportValue);
     }
     if (this.data.options.length === 0 && this.data.fieldValue.length > 0) {
       this.data.options = this.data.fieldValue.map(value => ({
@@ -3922,9 +3938,25 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
         displayValue: value
       }));
     }
+    this.data.selectedIndices ??= this.#getIndices(this.data.fieldValue);
     this.data.combo = this.hasFieldFlag(util.AnnotationFieldFlag.COMBO);
     this.data.multiSelect = this.hasFieldFlag(util.AnnotationFieldFlag.MULTISELECT);
     this._hasText = true;
+  }
+  #getIndices(values, preferred = []) {
+    return getOptionIndices(this.data.options.map(({
+      exportValue
+    }) => exportValue), values, preferred);
+  }
+  _getSelectedIndices(annotationStorage) {
+    const {
+      indices,
+      value
+    } = annotationStorage?.get(this.data.id) ?? {};
+    return value === undefined ? this.data.selectedIndices : this.#getIndices(value, indices);
+  }
+  _isFieldValue(value, annotationStorage) {
+    return super._isFieldValue(value) && (0,util.isArrayEqual)(this._getSelectedIndices(annotationStorage), this.data.selectedIndices);
   }
   getFieldObject() {
     const type = this.data.combo ? "combobox" : "listbox";
@@ -3937,6 +3969,7 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
       name: this.data.fieldName,
       rect: this.data.rect,
       numItems: this.data.fieldValue.length,
+      currentValueIndices: this.data.multiSelect ? this.data.selectedIndices : this.data.selectedIndices[0] ?? -1,
       multipleSelection: this.data.multiSelect,
       hidden: this.data.hidden,
       actions: this.data.actions,
@@ -3949,24 +3982,13 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
     };
   }
   amendSavedDict(annotationStorage, dict) {
-    if (!this.hasIndices) {
-      return;
-    }
-    let values = annotationStorage?.get(this.data.id)?.value;
-    if (!Array.isArray(values)) {
-      values = [values];
-    }
-    const indices = [];
+    const indices = this._getSelectedIndices(annotationStorage);
     const {
-      options
-    } = this.data;
-    for (let i = 0, j = 0, ii = options.length; i < ii; i++) {
-      if (options[i].exportValue === values[j]) {
-        indices.push(i);
-        j += 1;
-      }
+      value = this.data.fieldValue
+    } = annotationStorage?.get(this.data.id) ?? {};
+    if (this.hasIndices || !(0,util.isArrayEqual)(indices, this.#getIndices(value))) {
+      dict.set("I", indices);
     }
-    dict.set("I", indices);
   }
   async _getAppearance(evaluator, task, intent, annotationStorage) {
     if (this.data.combo) {
@@ -3981,11 +4003,6 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
     if (rotation === undefined && exportedValue === undefined && !this._needAppearances) {
       return null;
     }
-    if (exportedValue === undefined) {
-      exportedValue = this.data.fieldValue;
-    } else if (!Array.isArray(exportedValue)) {
-      exportedValue = [exportedValue];
-    }
     const defaultPadding = 1;
     const defaultHPadding = 2;
     let {
@@ -3996,15 +4013,7 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
       [totalWidth, totalHeight] = [totalHeight, totalWidth];
     }
     const lineCount = this.data.options.length;
-    const valueIndices = [];
-    for (let i = 0; i < lineCount; i++) {
-      const {
-        exportValue
-      } = this.data.options[i];
-      if (exportedValue.includes(exportValue)) {
-        valueIndices.push(i);
-      }
-    }
+    const valueIndices = this._getSelectedIndices(annotationStorage);
     this._ensureDefaultAppearance();
     const font = await WidgetAnnotation._getFontData(evaluator, task, this.data.defaultAppearanceData, this._fieldResources.mergedResources);
     let defaultAppearance;
