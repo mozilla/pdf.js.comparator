@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 7e14904
+ * pdfjsBuild = 614d17d
  */
 /******/ var __webpack_modules__ = ({
 
@@ -22340,11 +22340,15 @@ class PartialEvaluator {
           reversedCharsLevel = 0;
           textRuns.rtlOverride = false;
         }
-        if (markedContentStack.pop()) {
+        const marker = markedContentStack.pop();
+        if (marker) {
           textRuns.flush();
           textContent.items.push({
             type: "endMarkedContent"
           });
+          if (marker.tag === "Artifact") {
+            textRuns.artifactDepth--;
+          }
         }
       }
     }
@@ -22610,34 +22614,33 @@ class PartialEvaluator {
               const mcid = enableMarkedContent || structActualTexts ? props?.get("MCID") : null;
               const tag = args[0] instanceof primitives.Name ? args[0].name : null;
               const hasMcid = Number.isInteger(mcid);
-              const emitMarkedContent = enableMarkedContent && (hasMcid || tag === "Artifact");
+              const isArtifact = tag === "Artifact";
+              const emitMarkedContent = enableMarkedContent && (hasMcid || isArtifact);
               const level = markedContentStack.length + 1;
               if (!actualText) {
                 const entry = structActualTexts?.get(mcid);
                 actualText = textExtraction.createActualText(entry?.text ?? props?.get("ActualText"), level, enableNormalization, entry);
               }
+              let marker = null;
               if (emitMarkedContent) {
                 textRuns.flush();
-              }
-              if (tag === "ReversedChars" && !reversedCharsLevel) {
-                reversedCharsLevel = level;
-                textRuns.rtlOverride = true;
-              }
-              markedContentStack.push(emitMarkedContent);
-              if (!emitMarkedContent) {
-                break;
-              }
-              if (hasProps) {
-                textContent.items.push({
+                if (isArtifact) {
+                  textRuns.artifactDepth++;
+                }
+                marker = hasProps ? {
                   type: "beginMarkedContentProps",
                   id: hasMcid ? `${self.idFactory.getPageObjId()}${markedContentScope}_mc${mcid}` : null,
                   tag
-                });
-              } else {
-                textContent.items.push({
+                } : {
                   type: "beginMarkedContent",
                   tag
-                });
+                };
+                textContent.items.push(marker);
+              }
+              markedContentStack.push(marker);
+              if (tag === "ReversedChars" && !reversedCharsLevel) {
+                reversedCharsLevel = level;
+                textRuns.rtlOverride = true;
               }
               break;
             }
@@ -53865,6 +53868,7 @@ const MAX_LINE_RUNS = 32;
 const NON_SPACING_MARK = /^\p{Mn}+$/u;
 const ACCENT_BASE = /^(?!\p{Lm})\p{L}\p{M}*$/u;
 const MAX_ACCENT_SLANT = 0.5;
+const MAX_OVERPRINT_SHIFT = 100;
 const LINE_END = Symbol("line end");
 const MAX_LINE_GROUP_DEPTH = 8;
 const MAX_ZERO_ADVANCE_SHIFT = 2000;
@@ -53919,17 +53923,20 @@ function hasReflectedBaseline({
   const d = transform[3];
   return !vertical && d > 0 && transform[0] * d - transform[1] * transform[2] < 0;
 }
-function getBaselineDistance(from, to, tolerance, length) {
-  const a = from[0],
-    b = from[1];
-  const dot = a * to[0] + b * to[1];
-  if (dot <= 0 || Math.abs(a * to[1] - b * to[0]) > 1e-6 * dot) {
+function getBaselineDistance(from, to, tolerance, length, vertical = false) {
+  const axis = vertical ? 2 : 0;
+  const a = from[axis],
+    b = from[axis + 1],
+    c = to[axis],
+    d = to[axis + 1];
+  const dot = a * c + b * d;
+  if (dot <= 0 || Math.abs(a * d - b * c) > 1e-6 * dot) {
     return NaN;
   }
   const dx = to[4] - from[4],
     dy = to[5] - from[5];
   length ??= b === 0 ? Math.abs(a) : Math.hypot(a, b);
-  return Math.abs(a * dy - b * dx) <= length * tolerance ? (a * dx + b * dy) / length : NaN;
+  return Math.abs(a * dy - b * dx) <= length * tolerance ? (a * dx + b * dy) / (vertical ? -length : length) : NaN;
 }
 function createGlyph(unicode, isUnicodeVisual, offset, advance, charSpacing, space, trackingStart) {
   return {
@@ -54114,7 +54121,9 @@ class TextRuns {
   #pendingBreak = null;
   #lineRuns = [];
   #zeroAdvance = [];
+  #overprinted = null;
   rtlOverride = false;
+  artifactDepth = 0;
   constructor(emit, textExtraction) {
     this.#emit = emit;
     this.#textExtraction = textExtraction;
@@ -54243,6 +54252,10 @@ class TextRuns {
     this.#trackingStart ||= trackingStart;
   }
   addGlyph(fontName, transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, spaceWidth, vertical, lookAhead = true, isActualText = false) {
+    const overprinted = this.#overprinted;
+    if (overprinted && advance === 0 && !isActualText && isZeroWidth(unicode) && overprinted.run.glyphs[overprinted.index].unicode.includes(unicode)) {
+      return;
+    }
     let held;
     if ((this.#zeroAdvance.length || !vertical && advance === 0) && lookAhead) {
       held = this.#handleZeroAdvance(fontName, transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, spaceWidth, vertical, isActualText);
@@ -54280,6 +54293,12 @@ class TextRuns {
         pb = sign * prevTransform[axis + 1];
       const baselineLength = 1000 * prevScale;
       const along = ((x - prevTransform[4]) * pa + (y - prevTransform[5]) * pb) / baselineLength;
+      const movesBack = along < -POSITION_TOLERANCE;
+      this.#overprinted = !held && !isActualText && advance > 0 ? this.#findOverprint(fontName, transform, unicode, advance, movesBack) : null;
+      if (this.#overprinted) {
+        this.#space = this.#trackingStart = false;
+        return;
+      }
       const lineShift = getLineShift(prevTransform, this.#prevTextRise, transform, textRise, pa, pb, baselineLength);
       const shift = Math.abs(lineShift);
       const run = this.#run;
@@ -54298,7 +54317,6 @@ class TextRuns {
       const leftAdvance = rtl ? advance : base.advance;
       const leftSpacing = rtl ? charSpacing : base.charSpacing;
       const gap = (rtl ? -along : along) / prevScale - leftAdvance;
-      const movesBack = along < -POSITION_TOLERANCE;
       const overlaps = gap + 1e-6 < Math.min(leftSpacing, 0) - MAX_GLYPH_OVERLAP;
       const pending = this.#pendingBreak;
       const returnsToLine = pending && Math.abs(getLineShift(pending.transform, pending.textRise, transform, textRise, pending.transform[0], pending.transform[1], 1000 * pending.before.scale)) < pending.tolerance;
@@ -54332,6 +54350,7 @@ class TextRuns {
       spaceWidth,
       vertical,
       rtlOverride: this.rtlOverride && !vertical,
+      isArtifact: this.artifactDepth > 0,
       leadingSpace,
       spaceOnRight,
       glyphs: [],
@@ -54385,6 +54404,53 @@ class TextRuns {
     this.#prevGlyph = glyph;
     this.#prevTransform.set(transform);
     this.#prevTextRise = textRise;
+  }
+  #findOverprint(fontName, transform, unicode, advance, movesBack) {
+    const tolerance = Math.min(MAX_OVERPRINT_SHIFT, advance / 4);
+    const overprinted = this.#overprinted;
+    const match = (overprinted && this.#findOverprintInRun(overprinted.run, fontName, transform, unicode, advance, tolerance, overprinted.index)) ?? this.#findOverprintInRun(this.#run, fontName, transform, unicode, advance, tolerance);
+    if (match || !movesBack && this.#run) {
+      return match;
+    }
+    const lineRuns = this.#lineRuns;
+    for (let i = lineRuns.length - 1; i >= 0; i--) {
+      const original = this.#findOverprintInRun(lineRuns[i], fontName, transform, unicode, advance, tolerance);
+      if (original) {
+        return original;
+      }
+    }
+    return null;
+  }
+  #findOverprintInRun(run, fontName, transform, unicode, advance, tolerance, previousIndex) {
+    if (!run || run.fontName !== fontName || run.isActualText || run.isArtifact && this.artifactDepth === 0 || !hasSameAxes(run.transform, transform)) {
+      return null;
+    }
+    const {
+      glyphs,
+      scale
+    } = run;
+    const offset = getBaselineDistance(run.transform, transform, tolerance * scale, 1000 * scale, run.vertical) / scale;
+    const first = glyphs[0].offset;
+    const last = glyphs.at(-1).offset;
+    if (Number.isNaN(offset) || offset < Math.min(first, last) - tolerance || offset > Math.max(first, last) + tolerance) {
+      return null;
+    }
+    let start = 0,
+      end = glyphs.length;
+    if (previousIndex !== undefined) {
+      start = Math.max(0, previousIndex - 1);
+      end = Math.min(end, previousIndex + 2);
+    }
+    for (let index = end - 1; index >= start; index--) {
+      const glyph = glyphs[index];
+      if (Math.abs(glyph.offset - offset) <= tolerance && Math.abs(glyph.advance - advance) < 1 && !glyph.isActualText && glyph.unicode.startsWith(unicode)) {
+        return {
+          run,
+          index
+        };
+      }
+    }
+    return null;
   }
   #composeSpacingAccent(transform, textRise, unicode, isUnicodeVisual, advance, charSpacing, along) {
     const run = this.#run;
@@ -54480,6 +54546,9 @@ class TextRuns {
           glyphs[i].trackingStart = glyphs[i + 1]?.trackingStart ?? false;
         }
         glyphs.reverse();
+        if (this.#overprinted?.run === run) {
+          this.#overprinted.index = glyphs.length - 1 - this.#overprinted.index;
+        }
       }
       if (run.spaceOnRight !== null) {
         run.leadingSpace = getSpaceOnRight(run, lineRuns);
@@ -54515,7 +54584,7 @@ class TextRuns {
   reset() {
     this.settlePendingBreak();
     this.flush();
-    this.#prevRun = this.#prevGlyph = null;
+    this.#prevRun = this.#prevGlyph = this.#overprinted = null;
     this.#lineRuns.length = 0;
     this.#space = false;
   }
