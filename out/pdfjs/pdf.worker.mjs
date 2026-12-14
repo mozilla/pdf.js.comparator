@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 614d17d
+ * pdfjsBuild = 9c6a847
  */
 /******/ var __webpack_modules__ = ({
 
@@ -22802,16 +22802,17 @@ class PartialEvaluator {
       }
       encoding[charCode] = glyphName;
     }
-    const glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)();
-    for (const charcode in encoding) {
-      let glyphName = encoding[charcode];
+    const glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)(properties.name);
+    for (const key in encoding) {
+      const charCode = +key;
+      const glyphName = encoding[charCode];
       if (glyphName === "") {
         continue;
       }
       const glyphBaseName = glyphName.split(".", 1)[0];
-      let unicode = glyphsUnicodeMap[glyphName] ?? glyphsUnicodeMap[glyphBaseName];
+      const unicode = glyphsUnicodeMap[glyphName] ?? glyphsUnicodeMap[glyphBaseName];
       if (unicode !== undefined) {
-        toUnicode.set(+charcode, String.fromCharCode(unicode));
+        toUnicode.set(charCode, (0,core_unicode.glyphUnicodeToString)(unicode));
         continue;
       }
       let code = 0;
@@ -22842,17 +22843,14 @@ class PartialEvaluator {
             }
             break;
           case "u":
-            unicode = (0,core_unicode.getUnicodeForGlyph)(name, glyphsUnicodeMap);
-            if (unicode !== -1) {
-              code = unicode;
-            }
+            code = (0,core_unicode.getUnicodeForGlyph)(name, glyphsUnicodeMap);
             break;
           default:
             switch (name) {
               case "f_h":
               case "f_t":
               case "T_h":
-                toUnicode.set(+charcode, name.replaceAll("_", ""));
+                toUnicode.set(charCode, name.replaceAll("_", ""));
                 code = Infinity;
             }
             break;
@@ -22862,14 +22860,14 @@ class PartialEvaluator {
         }
       }
       if (code > 0 && code <= 0x10ffff && Number.isInteger(code)) {
-        if (baseEncodingName && code === +charcode) {
-          const baseEncoding = (0,encodings.getEncoding)(baseEncodingName);
-          if (baseEncoding && (glyphName = baseEncoding[charcode])) {
-            toUnicode.set(+charcode, String.fromCharCode(glyphsUnicodeMap[glyphName]));
+        if (baseEncodingName && code === charCode) {
+          const baseGlyphName = (0,encodings.getEncoding)(baseEncodingName)?.[charCode];
+          if (baseGlyphName) {
+            toUnicode.set(charCode, (0,core_unicode.glyphUnicodeToString)(glyphsUnicodeMap[baseGlyphName] ?? 0));
             continue;
           }
         }
-        toUnicode.set(+charcode, String.fromCodePoint(code));
+        toUnicode.set(charCode, String.fromCodePoint(code));
       }
     }
     return toUnicode;
@@ -29404,7 +29402,7 @@ function adjustTrueTypeToUnicode(properties, isSymbolicFont, nameRecords) {
   }
   const encoding = encodings.WinAnsiEncoding;
   const toUnicode = new char_code_map.CharCodeMap(),
-    glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)();
+    glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)(properties.name);
   for (const charCode in encoding) {
     const glyphName = encoding[charCode];
     if (glyphName === "") {
@@ -29414,7 +29412,7 @@ function adjustTrueTypeToUnicode(properties, isSymbolicFont, nameRecords) {
     if (unicode === undefined) {
       continue;
     }
-    toUnicode.set(+charCode, String.fromCharCode(unicode));
+    toUnicode.set(+charCode, (0,core_unicode.glyphUnicodeToString)(unicode));
   }
   properties.toUnicode.amend(toUnicode);
 }
@@ -29429,7 +29427,7 @@ function adjustType1ToUnicode(properties, builtInEncoding) {
     return;
   }
   const toUnicode = new char_code_map.CharCodeMap(),
-    glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)();
+    glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)(properties.name);
   for (const charCode in builtInEncoding) {
     if (properties.hasEncoding) {
       if (properties.baseEncodingName || properties.differences.has(+charCode)) {
@@ -29437,9 +29435,12 @@ function adjustType1ToUnicode(properties, builtInEncoding) {
       }
     }
     const glyphName = builtInEncoding[charCode];
-    const unicode = (0,core_unicode.getUnicodeForGlyph)(glyphName, glyphsUnicodeMap);
+    let unicode = (0,core_unicode.getUnicodeForGlyph)(glyphName, glyphsUnicodeMap);
+    if (unicode === -1) {
+      unicode = getUnicodeForGlyphBaseName(glyphName, glyphsUnicodeMap);
+    }
     if (unicode !== -1) {
-      toUnicode.set(+charCode, String.fromCharCode(unicode));
+      toUnicode.set(+charCode, (0,core_unicode.glyphUnicodeToString)(unicode));
     }
   }
   properties.toUnicode.amend(toUnicode);
@@ -29447,16 +29448,16 @@ function adjustType1ToUnicode(properties, builtInEncoding) {
 function getUnicodeForGlyphBaseName(glyphName, glyphsUnicodeMap) {
   return (0,core_unicode.getUnicodeForGlyph)(glyphName?.split(".", 1)[0], glyphsUnicodeMap);
 }
-function fillToUnicodeFromGlyphNames(toUnicode, charCodeToGlyphId, glyphNames, hasGlyph) {
+function fillToUnicodeFromGlyphNames(toUnicode, charCodeToGlyphId, glyphNames, hasGlyph, fontName) {
   const map = new char_code_map.CharCodeMap(),
-    glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)();
+    glyphsUnicodeMap = (0,core_unicode.getGlyphsUnicodeForText)(fontName);
   for (const [charCode, glyphId] of charCodeToGlyphId) {
     if (toUnicode.has(charCode) || !hasGlyph(glyphId)) {
       continue;
     }
     const unicode = getUnicodeForGlyphBaseName(glyphNames[glyphId], glyphsUnicodeMap);
-    if (unicode > 0) {
-      map.set(charCode, String.fromCodePoint(unicode));
+    if (unicode !== -1 && unicode !== 0) {
+      map.set(charCode, (0,core_unicode.glyphUnicodeToString)(unicode));
     }
   }
   toUnicode.amend(map);
@@ -31829,7 +31830,7 @@ class Font {
     }
     if (properties.hasIncludedToUnicodeMap && !properties.composite && this.toUnicode instanceof to_unicode_map.ToUnicodeMap) {
       charset = font.getCharset();
-      fillToUnicodeFromGlyphNames(this.toUnicode, mapping, charset, hasGlyph);
+      fillToUnicodeFromGlyphNames(this.toUnicode, mapping, charset, hasGlyph, properties.name);
       this.#glyphShapes = getMirroredGlyphShapes(mapping, this.toUnicode, charset);
     }
     const {
@@ -32822,6 +32823,10 @@ function isPDFFunction(v) {
 /***/ 8270
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   addAMSGlyphsUnicode: () => (/* binding */ addAMSGlyphsUnicode),
+/* harmony export */   addGlyphsUnicodeSequences: () => (/* binding */ addGlyphsUnicodeSequences)
+/* harmony export */ });
 /* harmony import */ var _core_utils_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(5399);
 
 const getGlyphsUnicode = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getLookupTableFactory)(function (t) {
@@ -37206,6 +37211,297 @@ const getGlyphsUnicode = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getLooku
   t.vextendsingle = 0x2223;
   t.wreathproduct = 0x2240;
 });
+function addAMSGlyphsUnicode(t) {
+  t.anticlockwise = 0x27f2;
+  t.approxorequal = 0x224a;
+  t.archleftdown = 0x21b6;
+  t.archrightdown = 0x21b7;
+  t.arrowaxisleft = 0x2190;
+  t.arrowaxisright = 0x2192;
+  t.arrowparrleftright = 0x21c6;
+  t.arrowparrrightleft = 0x21c4;
+  t.arrowtailleft = 0x21a2;
+  t.arrowtailright = 0x21a3;
+  t.arrowtripleleft = 0x21da;
+  t.arrowtripleright = 0x21db;
+  t.axisshort = 0x2212;
+  t.barshort = 0x2223;
+  t.beth = 0x2136;
+  t.between = 0x226c;
+  t.check = 0x2713;
+  t.circleasterisk = 0x229b;
+  t.circleequal = 0x229c;
+  t.circleR = 0x00ae;
+  t.circlering = 0x229a;
+  t.circleS = 0x24c8;
+  t.clockwise = 0x27f3;
+  t.complement = 0x2201;
+  t.curlyleft = 0x21ab;
+  t.curlyright = 0x21ac;
+  t.daleth = 0x2138;
+  t.dblarrowdwn = 0x21ca;
+  t.dblarrowheadleft = 0x219e;
+  t.dblarrowheadright = 0x21a0;
+  t.dblarrowup = 0x21c8;
+  t.defines = 0x225c;
+  t.diamondsolid = 0x2666;
+  t.difference = 0x224f;
+  t.Digamma = 0x03dd;
+  t.dividemultiply = 0x22c7;
+  t.dotplus = 0x2214;
+  t.downfall = 0x22ce;
+  t.downslope = 0x29f9;
+  t.epsiloninv = 0x03f6;
+  t.equaldotleftright = 0x2252;
+  t.equaldotrightleft = 0x2253;
+  t.equalorfollows = 0x22df;
+  t.equalorgreater = 0x2a96;
+  t.equalorless = 0x2a95;
+  t.equalorprecedes = 0x22de;
+  t.equalorsimilar = 0x2242;
+  t.equalsdots = 0x2251;
+  t.Finv = 0x2132;
+  t.follownotdbleqv = 0x2aba;
+  t.follownotslnteql = 0x2ab6;
+  t.followornoteqvlnt = 0x22e9;
+  t.followsorcurly = 0x227d;
+  t.followsorequal = 0x227f;
+  t.forces = 0x22a9;
+  t.forcesbar = 0x22aa;
+  t.fork = 0x22d4;
+  t.frown = 0x2322;
+  t.geomequivalent = 0x224e;
+  t.Gmir = 0x2141;
+  t.greaterdbleqlless = 0x2a8c;
+  t.greaterdblequal = 0x2267;
+  t.greaterdot = 0x22d7;
+  t.greaterlessequal = 0x22db;
+  t.greaternotdblequal = 0x2a8a;
+  t.greaternotequal = 0x2a88;
+  t.greaterorapproxeql = 0x2a86;
+  t.greaterorequalslant = 0x2a7e;
+  t.greaterornotdbleql = 0x2269;
+  t.greaterornotequal = 0x2269;
+  t.greaterornotsimilar = 0x22e7;
+  t.greaterorsimilar = 0x2273;
+  t.harpoondownleft = 0x21c3;
+  t.harpoondownright = 0x21c2;
+  t.harpoonleftright = 0x21cc;
+  t.harpoonrightleft = 0x21cb;
+  t.harpoonupleft = 0x21bf;
+  t.harpoonupright = 0x21be;
+  t.integerdivide = 0x2216;
+  t.intersectiondbl = 0x22d2;
+  t.lessdbleqlgreater = 0x2a8b;
+  t.lessdblequal = 0x2266;
+  t.lessdot = 0x22d6;
+  t.lessequalgreater = 0x22da;
+  t.lessnotdblequal = 0x2a89;
+  t.lessnotequal = 0x2a87;
+  t.lessorapproxeql = 0x2a85;
+  t.lessorequalslant = 0x2a7d;
+  t.lessornotdbleql = 0x2268;
+  t.lessornotequal = 0x2268;
+  t.lessornotsimilar = 0x22e6;
+  t.lessorsimilar = 0x2272;
+  t.maltesecross = 0x2720;
+  t.measuredangle = 0x2221;
+  t.multicloseleft = 0x22c9;
+  t.multicloseright = 0x22ca;
+  t.multimap = 0x22b8;
+  t.multiopenleft = 0x22cb;
+  t.multiopenright = 0x22cc;
+  t.nand = 0x22bc;
+  t.notapproxequal = 0x2247;
+  t.notarrowboth = 0x21ae;
+  t.notarrowleft = 0x219a;
+  t.notarrowright = 0x219b;
+  t.notbar = 0x2224;
+  t.notdblarrowboth = 0x21ce;
+  t.notdblarrowleft = 0x21cd;
+  t.notdblarrowright = 0x21cf;
+  t.notexistential = 0x2204;
+  t.notfollows = 0x2281;
+  t.notforces = 0x22ae;
+  t.notforcesextra = 0x22af;
+  t.notgreaterequal = 0x2271;
+  t.notlessequal = 0x2270;
+  t.notsatisfies = 0x22ad;
+  t.notshortbar = 0x2224;
+  t.notshortparallel = 0x2226;
+  t.notsimilar = 0x2241;
+  t.notsubseteql = 0x2288;
+  t.notsubsetoreql = 0x228a;
+  t.notsuperseteql = 0x2289;
+  t.notsupersetoreql = 0x228b;
+  t.nottriangeqlleft = 0x22ec;
+  t.nottriangeqlright = 0x22ed;
+  t.nottriangleleft = 0x22ea;
+  t.nottriangleright = 0x22eb;
+  t.notturnstile = 0x22ac;
+  t.Omegainv = 0x2127;
+  t.orunderscore = 0x22bb;
+  t.parallelshort = 0x2225;
+  t.perpcorrespond = 0x2a5e;
+  t.precedenotdbleqv = 0x2ab9;
+  t.precedenotslnteql = 0x2ab5;
+  t.precedeornoteqvlnt = 0x22e8;
+  t.precedesorcurly = 0x227c;
+  t.precedesorequal = 0x227e;
+  t.primereverse = 0x2035;
+  t.revasymptequal = 0x22cd;
+  t.revsimilar = 0x223d;
+  t.rightanglene = 0x231d;
+  t.rightanglenw = 0x231c;
+  t.rightanglese = 0x231f;
+  t.rightanglesw = 0x231e;
+  t.ringinequal = 0x2256;
+  t.satisfies = 0x22a8;
+  t.shiftleft = 0x21b0;
+  t.shiftright = 0x21b1;
+  t.smile = 0x2323;
+  t.sphericalangle = 0x2222;
+  t.square = 0x25a1;
+  t.squaredot = 0x22a1;
+  t.squareimage = 0x228f;
+  t.squareminus = 0x229f;
+  t.squaremultiply = 0x22a0;
+  t.squareoriginal = 0x2290;
+  t.squareplus = 0x229e;
+  t.squaresmallsolid = 0x00b7;
+  t.squaresolid = 0x25a0;
+  t.squiggleleftright = 0x21ad;
+  t.squiggleright = 0x21dd;
+  t.subsetdbl = 0x22d0;
+  t.subsetdblequal = 0x2ac5;
+  t.subsetnoteql = 0x228a;
+  t.subsetornotdbleql = 0x2acb;
+  t.subsetornoteql = 0x2acb;
+  t.supersetdbl = 0x22d1;
+  t.supersetdblequal = 0x2ac6;
+  t.supersetnoteql = 0x228b;
+  t.supersetornotdbleql = 0x2acc;
+  t.supersetornoteql = 0x2acc;
+  t.triangledownsld = 0x25bc;
+  t.triangleleftequal = 0x22b4;
+  t.triangleleftsld = 0x25c0;
+  t.trianglerightequal = 0x22b5;
+  t.trianglerightsld = 0x25b6;
+  t.trianglesolid = 0x25b2;
+  t.uniondbl = 0x22d3;
+  t.uprise = 0x22cf;
+  t.upslope = 0x29f8;
+  t.Yen = 0x00a5;
+  t.notlessorslnteql = "⩽\u0338";
+  t.notgreaterorslnteql = "⩾\u0338";
+  t.notprecedesoreql = "⪯\u0338";
+  t.notfollowsoreql = "⪰\u0338";
+  t.notlessdblequal = "≦\u0338";
+  t.notgreaterdblequal = "≧\u0338";
+  t.notsubsetordbleql = "⫅\u0338";
+  t.notsupersetordbleql = "⫆\u0338";
+}
+function addGlyphsUnicodeSequences(t) {
+  t.FFIsmall = "ffi";
+  t.FFLsmall = "ffl";
+  t.FFsmall = "ff";
+  t.FIsmall = "fi";
+  t.FLsmall = "fl";
+  t.Germandbls = "SS";
+  t.Germandblssmall = "ss";
+  t.LL = "LL";
+  t.SS = "SS";
+  t.SSsmall = "ss";
+  t.ct = "ct";
+  t.dalethatafpatah = "\u05d3\u05b2";
+  t.dalethatafpatahhebrew = "\u05d3\u05b2";
+  t.dalethatafsegol = "\u05d3\u05b1";
+  t.dalethatafsegolhebrew = "\u05d3\u05b1";
+  t.dalethiriq = "\u05d3\u05b4";
+  t.dalethiriqhebrew = "\u05d3\u05b4";
+  t.daletholam = "\u05d3\u05b9";
+  t.daletholamhebrew = "\u05d3\u05b9";
+  t.daletpatah = "\u05d3\u05b7";
+  t.daletpatahhebrew = "\u05d3\u05b7";
+  t.daletqamats = "\u05d3\u05b8";
+  t.daletqamatshebrew = "\u05d3\u05b8";
+  t.daletqubuts = "\u05d3\u05bb";
+  t.daletqubutshebrew = "\u05d3\u05bb";
+  t.daletsegol = "\u05d3\u05b6";
+  t.daletsegolhebrew = "\u05d3\u05b6";
+  t.daletsheva = "\u05d3\u05b0";
+  t.daletshevahebrew = "\u05d3\u05b0";
+  t.dalettsere = "\u05d3\u05b5";
+  t.dalettserehebrew = "\u05d3\u05b5";
+  t.finalkafqamats = "\u05da\u05b8";
+  t.finalkafqamatshebrew = "\u05da\u05b8";
+  t.finalkafsheva = "\u05da\u05b0";
+  t.finalkafshevahebrew = "\u05da\u05b0";
+  t.hamzadammaarabic = "\u0621\u064f";
+  t.hamzadammatanarabic = "\u0621\u064c";
+  t.hamzafathaarabic = "\u0621\u064e";
+  t.hamzafathatanarabic = "\u0621\u064b";
+  t.hamzalowkasraarabic = "\u0621\u0650";
+  t.hamzalowkasratanarabic = "\u0621\u064d";
+  t.hamzasukunarabic = "\u0621\u0652";
+  t.lamedholam = "\u05dc\u05b9";
+  t.lamedholamdagesh = "\u05dc\u05b9\u05bc";
+  t.lamedholamdageshhebrew = "\u05dc\u05b9\u05bc";
+  t.lamedholamhebrew = "\u05dc\u05b9";
+  t.lammeemjeeminitialarabic = "\ufedf\ufee4\ufea0";
+  t.lammeemkhahinitialarabic = "\ufedf\ufee4\ufea8";
+  t.ll = "ll";
+  t.longdbls = "ſſ";
+  t.longsh = "ſh";
+  t.longsi = "ſi";
+  t.longsl = "ſl";
+  t.longst = "ſt";
+  t.noonhehinitialarabic = "\ufee7\ufeec";
+  t.qofhatafpatah = "\u05e7\u05b2";
+  t.qofhatafpatahhebrew = "\u05e7\u05b2";
+  t.qofhatafsegol = "\u05e7\u05b1";
+  t.qofhatafsegolhebrew = "\u05e7\u05b1";
+  t.qofhiriq = "\u05e7\u05b4";
+  t.qofhiriqhebrew = "\u05e7\u05b4";
+  t.qofholam = "\u05e7\u05b9";
+  t.qofholamhebrew = "\u05e7\u05b9";
+  t.qofpatah = "\u05e7\u05b7";
+  t.qofpatahhebrew = "\u05e7\u05b7";
+  t.qofqamats = "\u05e7\u05b8";
+  t.qofqamatshebrew = "\u05e7\u05b8";
+  t.qofqubuts = "\u05e7\u05bb";
+  t.qofqubutshebrew = "\u05e7\u05bb";
+  t.qofsegol = "\u05e7\u05b6";
+  t.qofsegolhebrew = "\u05e7\u05b6";
+  t.qofsheva = "\u05e7\u05b0";
+  t.qofshevahebrew = "\u05e7\u05b0";
+  t.qoftsere = "\u05e7\u05b5";
+  t.qoftserehebrew = "\u05e7\u05b5";
+  t.rehyehaleflamarabic = "\u0631\ufef3\ufe8e\u0644";
+  t.reshhatafpatah = "\u05e8\u05b2";
+  t.reshhatafpatahhebrew = "\u05e8\u05b2";
+  t.reshhatafsegol = "\u05e8\u05b1";
+  t.reshhatafsegolhebrew = "\u05e8\u05b1";
+  t.reshhiriq = "\u05e8\u05b4";
+  t.reshhiriqhebrew = "\u05e8\u05b4";
+  t.reshholam = "\u05e8\u05b9";
+  t.reshholamhebrew = "\u05e8\u05b9";
+  t.reshpatah = "\u05e8\u05b7";
+  t.reshpatahhebrew = "\u05e8\u05b7";
+  t.reshqamats = "\u05e8\u05b8";
+  t.reshqamatshebrew = "\u05e8\u05b8";
+  t.reshqubuts = "\u05e8\u05bb";
+  t.reshqubutshebrew = "\u05e8\u05bb";
+  t.reshsegol = "\u05e8\u05b6";
+  t.reshsegolhebrew = "\u05e8\u05b6";
+  t.reshsheva = "\u05e8\u05b0";
+  t.reshshevahebrew = "\u05e8\u05b0";
+  t.reshtsere = "\u05e8\u05b5";
+  t.reshtserehebrew = "\u05e8\u05b5";
+  t.shaddafathatanarabic = "\u0651\u064b";
+  t.st = "st";
+  t.tchehmeeminitialarabic = "\ufb7c\ufee4";
+}
 const getDingbatsGlyphsUnicode = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.getLookupTableFactory)(function (t) {
   t.space = 0x0020;
   t.a1 = 0x2701;
@@ -56097,6 +56393,7 @@ class IdentityToUnicodeMap {
 /* harmony export */   getGlyphsUnicodeForText: () => (/* binding */ getGlyphsUnicodeForText),
 /* harmony export */   getUnicodeForGlyph: () => (/* binding */ getUnicodeForGlyph),
 /* harmony export */   getUnicodeRangeFor: () => (/* binding */ getUnicodeRangeFor),
+/* harmony export */   glyphUnicodeToString: () => (/* binding */ glyphUnicodeToString),
 /* harmony export */   mapSpecialUnicodeValues: () => (/* binding */ mapSpecialUnicodeValues)
 /* harmony export */ });
 /* harmony import */ var _glyphlist_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8270);
@@ -56133,11 +56430,160 @@ const StandardGlyphsUnicode = {
   parenleftbt: 0x239d,
   parenrighttp: 0x239e,
   parenrightex: 0x239f,
-  parenrightbt: 0x23a0
+  parenrightbt: 0x23a0,
+  AEsmall: 0x00e6,
+  Aacutesmall: 0x00e1,
+  Acircumflexsmall: 0x00e2,
+  Acute: 0x00b4,
+  Acutesmall: 0x00b4,
+  Adieresissmall: 0x00e4,
+  Agravesmall: 0x00e0,
+  Aringsmall: 0x00e5,
+  Asmall: 0x0061,
+  Atildesmall: 0x00e3,
+  Brevesmall: 0x02d8,
+  Bsmall: 0x0062,
+  Caron: 0x02c7,
+  Caronsmall: 0x02c7,
+  Ccedillasmall: 0x00e7,
+  Cedillasmall: 0x00b8,
+  Circumflexsmall: 0x02c6,
+  Csmall: 0x0063,
+  Dieresis: 0x00a8,
+  Dieresissmall: 0x00a8,
+  Dotaccentsmall: 0x02d9,
+  Dsmall: 0x0064,
+  Eacutesmall: 0x00e9,
+  Ecircumflexsmall: 0x00ea,
+  Edieresissmall: 0x00eb,
+  Egravesmall: 0x00e8,
+  Esmall: 0x0065,
+  Ethsmall: 0x00f0,
+  Fsmall: 0x0066,
+  Grave: 0x0060,
+  Gravesmall: 0x0060,
+  Gsmall: 0x0067,
+  Hsmall: 0x0068,
+  Hungarumlaut: 0x02dd,
+  Hungarumlautsmall: 0x02dd,
+  Iacutesmall: 0x00ed,
+  Icircumflexsmall: 0x00ee,
+  Idieresissmall: 0x00ef,
+  Igravesmall: 0x00ec,
+  Ismall: 0x0069,
+  Jsmall: 0x006a,
+  Ksmall: 0x006b,
+  Lslashsmall: 0x0142,
+  Lsmall: 0x006c,
+  Macron: 0x00af,
+  Macronsmall: 0x00af,
+  Msmall: 0x006d,
+  Nsmall: 0x006e,
+  Ntildesmall: 0x00f1,
+  OEsmall: 0x0153,
+  Oacutesmall: 0x00f3,
+  Ocircumflexsmall: 0x00f4,
+  Odieresissmall: 0x00f6,
+  Ogoneksmall: 0x02db,
+  Ogravesmall: 0x00f2,
+  Oslashsmall: 0x00f8,
+  Osmall: 0x006f,
+  Otildesmall: 0x00f5,
+  Psmall: 0x0070,
+  Qsmall: 0x0071,
+  Ringsmall: 0x02da,
+  Rsmall: 0x0072,
+  Scaronsmall: 0x0161,
+  Ssmall: 0x0073,
+  Thornsmall: 0x00fe,
+  Tildesmall: 0x02dc,
+  Tsmall: 0x0074,
+  Uacutesmall: 0x00fa,
+  Ucircumflexsmall: 0x00fb,
+  Udieresissmall: 0x00fc,
+  Ugravesmall: 0x00f9,
+  Usmall: 0x0075,
+  Vsmall: 0x0076,
+  Wsmall: 0x0077,
+  Xsmall: 0x0078,
+  Yacutesmall: 0x00fd,
+  Ydieresissmall: 0x00ff,
+  Ysmall: 0x0079,
+  Zcaronsmall: 0x017e,
+  Zsmall: 0x007a,
+  ampersandsmall: 0x0026,
+  asuperior: 0x0061,
+  bsuperior: 0x0062,
+  centinferior: 0x00a2,
+  centoldstyle: 0x00a2,
+  centsuperior: 0x00a2,
+  commainferior: 0x002c,
+  commasuperior: 0x002c,
+  cyrBreve: 0x02d8,
+  cyrbreve: 0x02d8,
+  dollarinferior: 0x0024,
+  dollaroldstyle: 0x0024,
+  dollarsuperior: 0x0024,
+  dsuperior: 0x0064,
+  eightoldstyle: 0x0038,
+  esuperior: 0x0065,
+  exclamdownsmall: 0x00a1,
+  exclamsmall: 0x0021,
+  fiveoldstyle: 0x0035,
+  fouroldstyle: 0x0034,
+  hypheninferior: 0x002d,
+  hyphensuperior: 0x002d,
+  isuperior: 0x0069,
+  lsuperior: 0x006c,
+  msuperior: 0x006d,
+  nineoldstyle: 0x0039,
+  onefitted: 0x0031,
+  oneoldstyle: 0x0031,
+  osuperior: 0x006f,
+  periodinferior: 0x002e,
+  periodsuperior: 0x002e,
+  questiondownsmall: 0x00bf,
+  questionsmall: 0x003f,
+  rsuperior: 0x0072,
+  rupiah: 0x20a8,
+  sevenoldstyle: 0x0037,
+  sixoldstyle: 0x0036,
+  ssuperior: 0x0073,
+  threeoldstyle: 0x0033,
+  tsuperior: 0x0074,
+  twooldstyle: 0x0032,
+  zerooldstyle: 0x0030
 };
+const FontSpecificGlyphsUnicode = [[/^(?:CMB?SY\d+|LMMathSymbols\d+-(?:Regular|Bold)|[pt]xb?sy)$/i, {
+  diamond: 0x2662,
+  heart: 0x2661
+}], [/^(?:MSAM\d+|[pt]xb?sya)$/i, {
+  diamond: 0x2662
+}], [/^MSBM\d+$/i, {
+  kappa: 0x03f0,
+  gimel: 0x2137
+}]];
 let glyphsUnicodeForText;
-function getGlyphsUnicodeForText() {
-  return glyphsUnicodeForText ??= Object.assign(Object.create((0,_glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.getGlyphsUnicode)()), StandardGlyphsUnicode);
+const fontSpecificGlyphsUnicodeForText = new Map();
+function getGlyphsUnicodeForText(fontName) {
+  if (!glyphsUnicodeForText) {
+    glyphsUnicodeForText = Object.create((0,_glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.getGlyphsUnicode)());
+    (0,_glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.addAMSGlyphsUnicode)(glyphsUnicodeForText);
+    (0,_glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.addGlyphsUnicodeSequences)(glyphsUnicodeForText);
+    Object.assign(glyphsUnicodeForText, StandardGlyphsUnicode);
+  }
+  if (fontName) {
+    const name = fontName.replace(/^[A-Z]{6}\+/, "");
+    for (const [pattern, glyphsUnicode] of FontSpecificGlyphsUnicode) {
+      if (pattern.test(name)) {
+        return fontSpecificGlyphsUnicodeForText.getOrInsertComputed(glyphsUnicode, () => Object.assign(Object.create(glyphsUnicodeForText), glyphsUnicode));
+      }
+    }
+  }
+  return glyphsUnicodeForText;
+}
+function glyphUnicodeToString(unicode) {
+  return typeof unicode === "string" ? unicode : String.fromCodePoint(unicode);
 }
 const getSpecialPUASymbols = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_1__.getLookupTableFactory)(t => {
   const glyphsUnicode = (0,_glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.getGlyphsUnicode)();
