@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 0c8133e
+ * pdfjsBuild = 16a2de7
  */
 /******/ var __webpack_modules__ = ({
 
@@ -19432,6 +19432,8 @@ var fonts_utils = __webpack_require__(720);
 var wasm_loader = __webpack_require__(3070);
 // EXTERNAL MODULE: ./src/core/fonts.js + 8 modules
 var fonts = __webpack_require__(837);
+// EXTERNAL MODULE: ./src/core/text_extraction.js + 2 modules
+var text_extraction = __webpack_require__(2139);
 // EXTERNAL MODULE: ./src/core/pattern.js
 var core_pattern = __webpack_require__(918);
 // EXTERNAL MODULE: ./src/core/encodings.js
@@ -20419,8 +20421,6 @@ var murmurhash3 = /*#__PURE__*/__webpack_require__(7651);
 var core_image = __webpack_require__(8545);
 // EXTERNAL MODULE: ./src/core/string_utils.js
 var string_utils = __webpack_require__(5389);
-// EXTERNAL MODULE: ./src/core/text_extraction.js + 2 modules
-var text_extraction = __webpack_require__(2139);
 ;// ./src/core/evaluator.js
 
 
@@ -22152,7 +22152,9 @@ class PartialEvaluator {
     const markedContentStack = [];
     let textMarkedContentLevel = null;
     let reversedCharsLevel = 0;
-    let actualText = textExtraction.createActualText(itemActualText?.text, 0, enableNormalization, itemActualText);
+    let actualText = null;
+    let formatOnlyLevel = null;
+    beginActualText(itemActualText?.text, 0, itemActualText);
     const textContent = {
       items: [],
       styles: Object.create(null),
@@ -22295,7 +22297,9 @@ class PartialEvaluator {
         const spacing = charSpacing + (glyph.isSpace ? wordSpacing : 0) + (i + 1 === ii ? extraSpacing : 0);
         if (isWhitespace && !keepGlyphWhitespace) {
           textLayerFonts?.addGlyph(font, " ", extent);
-          textRuns.addSpace();
+          if (formatOnlyLevel === null) {
+            textRuns.addSpace();
+          }
         } else if (actualText ? replacement : !isInvisibleFormatMark) {
           let unicode = drawnRuns && (enableNormalization ? glyph.normalizedUnicode : glyph.unicode);
           const transform = getCurrentTextTransform(glyphTransform);
@@ -22330,15 +22334,27 @@ class PartialEvaluator {
         advanceTextMatrix(advance * fontSize / 1000 + spacing, vertical);
       }
     }
+    function beginActualText(replacement, level, entry) {
+      const result = textExtraction.createActualText(replacement, level, enableNormalization, entry);
+      if (result === text_extraction.FORMAT_ONLY_ACTUAL_TEXT) {
+        formatOnlyLevel ??= level;
+      } else {
+        actualText = result;
+      }
+    }
     function closeMarkedContent(level = 0) {
       while (markedContentStack.length > level) {
-        if (actualText?.level === markedContentStack.length) {
+        const depth = markedContentStack.length;
+        if (actualText?.level === depth) {
           actualText.emit(textRuns);
           actualText = null;
         }
-        if (reversedCharsLevel === markedContentStack.length) {
+        if (reversedCharsLevel === depth) {
           reversedCharsLevel = 0;
           textRuns.rtlOverride = false;
+        }
+        if (formatOnlyLevel === depth) {
+          formatOnlyLevel = null;
         }
         const marker = markedContentStack.pop();
         if (marker) {
@@ -22619,7 +22635,7 @@ class PartialEvaluator {
               const level = markedContentStack.length + 1;
               if (!actualText) {
                 const entry = structActualTexts?.get(mcid);
-                actualText = textExtraction.createActualText(entry?.text ?? props?.get("ActualText"), level, enableNormalization, entry);
+                beginActualText(entry?.text ?? props?.get("ActualText"), level, entry);
               }
               let marker = null;
               if (emitMarkedContent) {
@@ -53055,6 +53071,7 @@ class StructTreePage {
 
 // EXPORTS
 __webpack_require__.d(__webpack_exports__, {
+  FORMAT_ONLY_ACTUAL_TEXT: () => (/* binding */ FORMAT_ONLY_ACTUAL_TEXT),
   TextExtraction: () => (/* binding */ TextExtraction),
   TextRuns: () => (/* binding */ TextRuns)
 });
@@ -54188,7 +54205,7 @@ const SIMPLE_ASCII = /^[\x20-\x7e]+$/;
 const SIMPLE_TEXT = /^[[ \p{scx=Latin}\p{scx=Greek}\p{scx=Cyrillic}\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}[\p{scx=Common}&&[\p{L}\p{N}]]\p{Mn}\p{P}\p{S}]--[\p{Emoji_Presentation}\p{Variation_Selector}]]+$/v;
 const SIMPLE_RTL_TEXT = /^[[ \p{sc=Hebr}\p{sc=Arab}\p{Mn}\p{P}]--[\p{Nd}\p{Cf}]]+$/v;
 const CURSIVE_REGEXP = /[[\p{sc=Arabic}&&\p{L}]--[\ufb50-\ufdff\ufe70-\ufefc]]/v;
-const MIN_SPACE_GAP = 30;
+const FORMAT_ONLY_ACTUAL_TEXT = Symbol("format-only ActualText");
 const MIN_CSS_SPACING = 1 / 160;
 const MAX_GLYPH_OVERLAP = 200;
 const MAX_INLINE_SPACE = 600;
@@ -54236,11 +54253,12 @@ function getSpaceThreshold(spaceWidth, leftAdvance, rightAdvance) {
   }
   return Math.max(MIN_SPACE_THRESHOLD, Math.min(spaceWidth || 0, MAX_SPACE_WIDTH) / 2);
 }
-function isVisibleSpace(gap, charSpacing) {
-  return charSpacing >= 0 || gap > MIN_SPACE_THRESHOLD;
-}
-function isSpaceGap(gap, spacing, explicit, spaceWidth, left, right) {
-  return explicit && gap > MIN_SPACE_GAP || gap - spacing > getSpaceThreshold(spaceWidth, left, right) && isVisibleSpace(gap, spacing);
+function isSpaceGap(gap, charSpacing, explicit, spaceWidth, leftAdvance, rightAdvance, tracking = 0) {
+  if (explicit) {
+    return true;
+  }
+  const threshold = (tracking > 0 ? 0.8 : 1) * getSpaceThreshold(spaceWidth, leftAdvance, rightAdvance);
+  return gap - charSpacing - tracking > threshold && (charSpacing >= 0 || gap > MIN_SPACE_THRESHOLD);
 }
 function hasSameAxes(left, right) {
   return left[0] === right[0] && left[1] === right[1] && left[2] === right[2] && left[3] === right[3];
@@ -54662,7 +54680,7 @@ class TextRuns {
           this.settlePendingBreak();
           pendingTolerance = shift / 2;
         }
-        if (!backwards && !farRTL && a * pa + b * pb > 0 && isSpaceGap(gap, leftSpacing, this.#space, prevSpaceWidth, base.advance, advance)) {
+        if ((!backwards || this.#space && !rtl && !movesBack) && !farRTL && a * pa + b * pb > 0 && isSpaceGap(gap, leftSpacing, this.#space, prevSpaceWidth, base.advance, advance)) {
           leadingSpace = makeSpaceItem(rtl ? transform : prevTransform, leftAdvance, gap * prevScale, rtl ? fontName : prevFontName, vertical ? "ttb" : "ltr");
         } else if ((backwards || farRTL) && !vertical) {
           spaceOnRight = this.#space;
@@ -54983,12 +55001,11 @@ function inferSpaces({
         right = glyphs[i];
       const gap = getGap(left, right);
       const pairTracking = i === start ? 0 : tracking;
-      const adjustedGap = gap - left.charSpacing - pairTracking;
-      const threshold = getSpaceThreshold(spaceWidth, left.advance, right.advance);
-      right.space = right.space ? gap > MIN_SPACE_GAP : adjustedGap > (pairTracking > 0 ? 0.8 : 1) * threshold && isVisibleSpace(gap, left.charSpacing);
+      right.space = isSpaceGap(gap, left.charSpacing, right.space, spaceWidth, left.advance, right.advance, pairTracking);
       if (!fonts) {
         continue;
       }
+      const adjustedGap = gap - left.charSpacing - pairTracking;
       if (right.space) {
         if (adjustedGap > 0) {
           fonts.addSpaceGap(font, adjustedGap);
@@ -56216,7 +56233,7 @@ class TextExtraction {
     }
     const text = (0,string_utils.stringToPDFString)(replacement).replaceAll(/[\t\n\v\f\r\u0085\p{Zl}\p{Zp}]+/gu, " ").replaceAll(/\p{Cc}/gu, "");
     if (/^\p{Cf}+$/u.test(text)) {
-      return null;
+      return FORMAT_ONLY_ACTUAL_TEXT;
     }
     return new ActualText(enableNormalization ? (0,util.normalizeUnicode)(text) : text, level, !!this.#intersector, state, text && this.fonts ? new TextRuns(run => this.#prepareRun(run), this) : null);
   }
