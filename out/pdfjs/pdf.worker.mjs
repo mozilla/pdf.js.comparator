@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 9c6a847
+ * pdfjsBuild = 47d143b
  */
 /******/ var __webpack_modules__ = ({
 
@@ -53358,19 +53358,44 @@ function addKerningSample(samples, key, advance) {
     samples.set(key, null);
   }
 }
+function isKerningCandidate(value, count, minCount) {
+  const magnitude = Math.abs(value);
+  return magnitude >= GAP_STEP / 2 && magnitude <= 1000 && (count >= 2 || value < 0 && value >= -MAX_SINGLE_KERNING) && count >= minCount;
+}
+function getKerningCandidate(counts) {
+  const minCount = MIN_KERNING_SHARE * Math.sumPrecise(counts.values());
+  const mode = getMostFrequent(counts);
+  const modeCount = counts.get(mode);
+  if (isKerningCandidate(mode, modeCount, minCount)) {
+    return {
+      value: mode,
+      count: modeCount
+    };
+  }
+  let value = NaN,
+    count = 0;
+  for (const [bin, binCount] of counts) {
+    const nextBin = bin + GAP_STEP;
+    const nextCount = counts.get(nextBin) ?? 0;
+    const total = binCount + nextCount;
+    if (total > count) {
+      value = (bin * binCount + nextBin * nextCount) / total;
+      count = total;
+    }
+  }
+  return isKerningCandidate(value, count, minCount) ? {
+    value,
+    count
+  } : null;
+}
 function selectKerningPairs(samples) {
   const candidates = [];
   for (const [key, counts] of samples) {
-    if (!counts) {
-      continue;
-    }
-    const value = getMostFrequent(counts);
-    const count = counts.get(value);
-    if (value && Math.abs(value) <= 1000 && (count >= 2 || value < 0 && value >= -MAX_SINGLE_KERNING) && count >= MIN_KERNING_SHARE * Math.sumPrecise(counts.values())) {
+    const candidate = counts && getKerningCandidate(counts);
+    if (candidate) {
       candidates.push({
         key,
-        value,
-        count
+        ...candidate
       });
     }
   }
@@ -56562,7 +56587,7 @@ const FontSpecificGlyphsUnicode = [[/^(?:CMB?SY\d+|LMMathSymbols\d+-(?:Regular|B
 }], [/^MSBM\d+$/i, {
   kappa: 0x03f0,
   gimel: 0x2137
-}]];
+}], [/Dingbats/i, _glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.getDingbatsGlyphsUnicode]];
 let glyphsUnicodeForText;
 const fontSpecificGlyphsUnicodeForText = new Map();
 function getGlyphsUnicodeForText(fontName) {
@@ -56576,7 +56601,7 @@ function getGlyphsUnicodeForText(fontName) {
     const name = fontName.replace(/^[A-Z]{6}\+/, "");
     for (const [pattern, glyphsUnicode] of FontSpecificGlyphsUnicode) {
       if (pattern.test(name)) {
-        return fontSpecificGlyphsUnicodeForText.getOrInsertComputed(glyphsUnicode, () => Object.assign(Object.create(glyphsUnicodeForText), glyphsUnicode));
+        return fontSpecificGlyphsUnicodeForText.getOrInsertComputed(glyphsUnicode, () => Object.assign(Object.create(glyphsUnicodeForText), typeof glyphsUnicode === "function" ? glyphsUnicode() : glyphsUnicode));
       }
     }
   }
