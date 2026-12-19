@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 59ed8b8
+ * pdfjsBuild = c6f6fb2
  */
 /******/ var __webpack_modules__ = ({
 
@@ -581,7 +581,7 @@ function __wbg_get_imports() {
       throw new Error(getStringFromWasm0(arg0, arg1));
     },
     __wbg_copy_result_0d15f3bf9d9012ae: function (arg0, arg1) {
-      (0,_qcms_utils_js__WEBPACK_IMPORTED_MODULE_0__.copy_result)(arg0 >>> 0, arg1 >>> 0);
+      ;(0,_qcms_utils_js__WEBPACK_IMPORTED_MODULE_0__.copy_result)(arg0 >>> 0, arg1 >>> 0);
     },
     __wbindgen_init_externref_table: function () {
       const table = wasm.__wbindgen_externrefs;
@@ -5436,22 +5436,22 @@ class BaseStream {
     (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract getter `length` accessed");
   }
   get isEmpty() {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract getter `isEmpty` accessed");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract getter `isEmpty` accessed");
   }
   get isDataLoaded() {
     return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.shadow)(this, "isDataLoaded", true);
   }
   getByte() {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `getByte` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `getByte` called");
   }
   getBytes(length) {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `getBytes` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `getBytes` called");
   }
   async getImageData(length, decoderOptions) {
     return this.getBytes(length, decoderOptions);
   }
   async asyncGetBytes() {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `asyncGetBytes` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `asyncGetBytes` called");
   }
   get isAsync() {
     return false;
@@ -5493,7 +5493,7 @@ class BaseStream {
     return (b0 << 24) + (b1 << 16) + (b2 << 8) + b3;
   }
   getByteRange(begin, end) {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `getByteRange` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `getByteRange` called");
   }
   getString(length) {
     return (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.bytesToString)(this.getBytes(length));
@@ -5502,16 +5502,16 @@ class BaseStream {
     this.pos += n || 1;
   }
   reset() {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `reset` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `reset` called");
   }
   moveStart() {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `moveStart` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `moveStart` called");
   }
   makeSubStream(start, length, dict = null) {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `makeSubStream` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `makeSubStream` called");
   }
   clone() {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `clone` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `clone` called");
   }
   getBaseStreams() {
     return null;
@@ -6116,9 +6116,10 @@ function getLineBaseLevel({
 }
 function reorderBidiRuns(runs, rtlBase = false, splitAlone = false) {
   const context = getBidiRunContext(runs);
-  if ((!context.hasRTL || runs.length === 1 && !splitAlone) && !rtlBase) {
+  const single = runs.length === 1 && (!splitAlone || runs[0].group);
+  if ((!context.hasRTL || single) && !rtlBase) {
     for (const run of runs) {
-      run.group &&= reorderBidiRuns(run.group);
+      run.group &&= reorderBidiRuns(run.group, run.rtlBase, splitAlone);
     }
     return runs;
   }
@@ -6143,8 +6144,7 @@ function reorderBidiRuns(runs, rtlBase = false, splitAlone = false) {
   for (const run of runs) {
     collectTypes(run);
   }
-  const startLevel = getLineBaseLevel(context);
-  const levels = resolveLevels(charTypes, startLevel, true);
+  const levels = resolveLevels(charTypes, rtlBase ? 1 : getLineBaseLevel(context), true);
   let pos = 0;
   function order(entries) {
     const ordered = [],
@@ -6194,7 +6194,7 @@ function reorderBidiRuns(runs, rtlBase = false, splitAlone = false) {
       } else {
         append(entry, level);
       }
-      entry.group &&= reorderBidiRuns(entry.group, isOdd(level));
+      entry.group &&= reorderBidiRuns(entry.group, entry.rtlBase || isOdd(level));
     }
     for (const entry of entries) {
       visit(entry);
@@ -13098,7 +13098,7 @@ class DecodeStream extends _base_stream_js__WEBPACK_IMPORTED_MODULE_1__.BaseStre
     }
   }
   readBlock() {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `readBlock` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `readBlock` called");
   }
   get isEmpty() {
     while (!this.eof && this.bufferLength === 0) {
@@ -14922,7 +14922,7 @@ class Page {
         }
         return annotation.data;
       }).catch(reason => {
-        ;(0,util.warn)(`collectAnnotationsByType: "${reason}".`);
+        (0,util.warn)(`collectAnnotationsByType: "${reason}".`);
         return null;
       }));
     }
@@ -14991,10 +14991,10 @@ class PDFDocument {
         return `f${++idCounters.font}`;
       }
       static createObjId() {
-        ;(0,util.unreachable)("Abstract method `createObjId` called.");
+        (0,util.unreachable)("Abstract method `createObjId` called.");
       }
       static getPageObjId() {
-        ;(0,util.unreachable)("Abstract method `getPageObjId` called.");
+        (0,util.unreachable)("Abstract method `getPageObjId` called.");
       }
     };
   }
@@ -21349,7 +21349,7 @@ class PartialEvaluator {
       }
       resolve(translated);
     }).catch(reason => {
-      ;(0,util.warn)(`loadFont - translateFont failed: "${reason}".`);
+      (0,util.warn)(`loadFont - translateFont failed: "${reason}".`);
       resolve(new TranslatedFont({
         loadedName,
         font: new fonts.ErrorFont(reason?.message),
@@ -22298,7 +22298,7 @@ class PartialEvaluator {
         if (isWhitespace && !keepGlyphWhitespace) {
           textLayerFonts?.addGlyph(font, " ", extent);
           if (formatOnlyLevel === null) {
-            textRuns.addSpace();
+            textRuns.addSpace(getCurrentTextTransform(glyphTransform));
           }
         } else if (actualText ? replacement : !isInvisibleFormatMark) {
           let unicode = drawnRuns && (enableNormalization ? glyph.normalizedUnicode : glyph.unicode);
@@ -22320,7 +22320,7 @@ class PartialEvaluator {
             if (unicode) {
               const space = actualText && isWhitespace;
               if (space) {
-                drawnRuns.addSpace();
+                drawnRuns.addSpace(transform);
               } else {
                 if (actualText && ARABIC_PRESENTATION_FORMS_REGEXP.test(glyph.unicode)) {
                   unicode = glyph.unicode.normalize("NFKC");
@@ -38828,7 +38828,7 @@ class BaseLocalCache {
     return this._imageCache.get(ref) || null;
   }
   set(name, ref, data) {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `set` called.");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `set` called.");
   }
 }
 class LocalImageCache extends BaseLocalCache {
@@ -54331,6 +54331,23 @@ function isNearZeroAdvance(zero, fontName, transform, advance) {
   const maxAlong = zero.isMark && zero.space ? -POSITION_TOLERANCE : POSITION_TOLERANCE;
   return along <= maxAlong && along + advance * em >= -POSITION_TOLERANCE;
 }
+function getSpaceOffsetFromCenter(run) {
+  const {
+    pendingSpace,
+    transform,
+    height,
+    scale,
+    glyphs
+  } = run;
+  if (!pendingSpace) {
+    return NaN;
+  }
+  const {
+    offset,
+    advance
+  } = glyphs.at(-1);
+  return getBaselineDistance(transform, pendingSpace, height / 2, 1000 * scale) - (offset + advance) * scale / 2;
+}
 function getSpaceOnRight(run, lineRuns) {
   if (!lineRuns.length || hasReflectedBaseline(run)) {
     return null;
@@ -54359,7 +54376,7 @@ function getSpaceOnRight(run, lineRuns) {
   const end = last.offset + last.advance;
   const length = nearest - end * scale;
   const ratio = scale / right.scale;
-  if (isSpaceGap(length / right.scale, last.charSpacing * ratio, run.spaceOnRight, right.spaceWidth, last.advance * ratio, right.glyphs[0].advance)) {
+  if (isSpaceGap(length / right.scale, last.charSpacing * ratio, getSpaceOffsetFromCenter(run) > 0 || getSpaceOffsetFromCenter(right) <= 0, right.spaceWidth, last.advance * ratio, right.glyphs[0].advance)) {
     return makeSpaceItem(transform, end, length, run.fontName, "ltr");
   }
   return null;
@@ -54466,7 +54483,7 @@ class ActualText {
       return;
     }
     if (/^\s+$/.test(this.text)) {
-      textRuns.addSpace();
+      textRuns.addSpace(this.#first.transform);
     } else {
       textRuns.addActualText(this.#first, this.text, this.#start, this.#end - this.#start, this.#positions, this.#glyphCount === 1 && /^.$/su.test(this.text));
     }
@@ -54483,7 +54500,8 @@ class TextRuns {
   #prevGlyph = null;
   #prevTransform = new Float32Array(6);
   #prevTextRise = null;
-  #space = false;
+  #spaceTransform = new Float32Array(6);
+  #space = null;
   #trackingStart = false;
   #pendingBreak = null;
   #lineRuns = [];
@@ -54495,8 +54513,13 @@ class TextRuns {
     this.#emit = emit;
     this.#textExtraction = textExtraction;
   }
-  addSpace() {
-    this.#space = true;
+  addSpace(transform) {
+    this.#spaceTransform.set(transform);
+    this.#space = this.#spaceTransform;
+  }
+  #clearSpacing() {
+    this.#space = null;
+    this.#trackingStart = false;
   }
   resetTracking() {
     this.#trackingStart = true;
@@ -54519,7 +54542,8 @@ class TextRuns {
     if (run && !singleGlyph) {
       run.isActualText = true;
       if (joined) {
-        run.leadingSpace = run.spaceOnRight = null;
+        run.leadingSpace = null;
+        run.checkRightGap = false;
       }
       if (positions) {
         run.actualTextPositions = positions;
@@ -54572,10 +54596,10 @@ class TextRuns {
       isActualText,
       charSpacing,
       spaceWidth,
-      space: this.#space,
+      space: this.#space?.slice(),
       trackingStart: this.#trackingStart
     });
-    this.#space = this.#trackingStart = false;
+    this.#clearSpacing();
     return false;
   }
   #isAfterLtrBase(fontName, transform) {
@@ -54644,7 +54668,7 @@ class TextRuns {
       return;
     }
     let leadingSpace = null,
-      spaceOnRight = null,
+      checkRightGap = false,
       pendingTolerance = 0;
     if (prevRun && prevRun.vertical !== vertical) {
       this.reset();
@@ -54663,7 +54687,7 @@ class TextRuns {
       const movesBack = along < -POSITION_TOLERANCE;
       this.#overprinted = !held && !isActualText && advance > 0 ? this.#findOverprint(fontName, transform, unicode, advance, movesBack) : null;
       if (this.#overprinted) {
-        this.#space = this.#trackingStart = false;
+        this.#clearSpacing();
         return;
       }
       const lineShift = getLineShift(prevTransform, this.#prevTextRise, transform, textRise, pa, pb, baselineLength);
@@ -54703,7 +54727,7 @@ class TextRuns {
         if ((!backwards || this.#space && !rtl && !movesBack) && !farRTL && a * pa + b * pb > 0 && isSpaceGap(gap, leftSpacing, this.#space, prevSpaceWidth, base.advance, advance)) {
           leadingSpace = makeSpaceItem(rtl ? transform : prevTransform, leftAdvance, gap * prevScale, rtl ? fontName : prevFontName, vertical ? "ttb" : "ltr");
         } else if ((backwards || farRTL) && !vertical) {
-          spaceOnRight = this.#space;
+          checkRightGap = true;
         }
       } else if (rtl) {
         run.logicalRTL = true;
@@ -54719,7 +54743,8 @@ class TextRuns {
       rtlOverride: this.rtlOverride && !vertical,
       isArtifact: this.artifactDepth > 0,
       leadingSpace,
-      spaceOnRight,
+      checkRightGap,
+      pendingSpace: leadingSpace ? null : this.#space?.slice(),
       glyphs: [],
       hasLigatures: false,
       isActualText: false,
@@ -54741,9 +54766,9 @@ class TextRuns {
       transform: start
     } = run;
     const offset = ((x - start[4]) * a + (y - start[5]) * b) / (1000 * scale * scale);
-    let space = glyphs.length > 0 && this.#space,
+    let space = glyphs.length > 0 && !!this.#space,
       trackingStart = this.#trackingStart;
-    this.#space = this.#trackingStart = false;
+    this.#clearSpacing();
     const mark = held?.[0].isMark ? held[0] : null;
     if (held && !mark) {
       const heldOffset = offset + (run.logicalRTL ? advance : 0);
@@ -54917,7 +54942,7 @@ class TextRuns {
           this.#overprinted.index = glyphs.length - 1 - this.#overprinted.index;
         }
       }
-      if (run.spaceOnRight !== null) {
+      if (run.checkRightGap) {
         run.leadingSpace = getSpaceOnRight(run, lineRuns);
       }
       run.hasEOL = hasEOL;
@@ -54953,7 +54978,7 @@ class TextRuns {
     this.flush();
     this.#prevRun = this.#prevGlyph = this.#overprinted = null;
     this.#lineRuns.length = 0;
-    this.#space = false;
+    this.#space = null;
   }
 }
 function getGap(left, right) {
@@ -55692,17 +55717,37 @@ function getLineOrder(previous, entry, space) {
 function hasRtlRun(entry) {
   return entry.type === "R" || entry.hasRTL || entry.bidiContext?.hasRTL;
 }
+function hasRtlSequenceOrder(runs, position) {
+  let previousType,
+    leftmost = Infinity,
+    previousLeft = Infinity;
+  for (const run of runs) {
+    if (!(0,bidi.isStrongBidiType)(run.type)) {
+      continue;
+    }
+    if (run.type !== previousType) {
+      previousLeft = leftmost;
+      previousType = run.type;
+    }
+    const x = position(run);
+    if (x >= previousLeft) {
+      return false;
+    }
+    leftmost = Math.min(leftmost, x);
+  }
+  return previousLeft < Infinity;
+}
 function sortRunsOnBaseline(runs) {
   const [a, b] = runs[0].item.transform;
-  runs.sort(({
-    item: left
-  }, {
-    item: right
-  }) => {
-    const t = left.transform,
-      r = right.transform;
-    return (t[4] - r[4]) * a + (t[5] - r[5]) * b;
-  });
+  function position({
+    item
+  }) {
+    const t = item.transform;
+    return t[4] * a + t[5] * b;
+  }
+  const rtlBase = hasRtlSequenceOrder(runs, position);
+  runs.sort((left, right) => position(left) - position(right) || (right.type === "WS") - (left.type === "WS"));
+  return rtlBase;
 }
 function isNextTo(left, right) {
   return Math.abs(getBaselineDistance(left.transform, right.transform, Math.min(left.height, right.height) / 2) - left.width) <= POSITION_TOLERANCE;
@@ -55755,19 +55800,13 @@ function dropFilledSpaces(items) {
   return items;
 }
 function appendLineEntry(line, entry, space) {
-  if (!space) {
-    line.push(entry);
-    return;
+  if (space) {
+    line.push({
+      item: space,
+      type: "WS"
+    });
   }
-  const gap = {
-    item: space,
-    type: "WS"
-  };
-  if (touchesEnd(entry.item, space)) {
-    line.push(entry, gap);
-  } else {
-    line.push(gap, entry);
-  }
+  line.push(entry);
 }
 function getLeadingSpace(entry, previous) {
   const {
@@ -55783,8 +55822,7 @@ function getLineGroup(entries, start, depth = 0) {
   const next = entries[i];
   const lineEnd = next?.str === "" && next.hasEOL ? entries[i++] : null;
   const group = [];
-  let previous,
-    outOfOrder = false;
+  let outOfOrder = false;
   for (const ii = entries.length; i < ii; i++) {
     let entry = entries[i];
     if (beginsMarkedContent(entry)) {
@@ -55795,6 +55833,7 @@ function getLineGroup(entries, start, depth = 0) {
       entry = nested.entry;
       i = nested.endIndex;
     }
+    const previous = group.at(-1);
     const {
       item
     } = entry;
@@ -55821,21 +55860,14 @@ function getLineGroup(entries, start, depth = 0) {
     } else {
       group.push(entry);
     }
-    previous = entry;
   }
   return null;
 }
 function makeLineGroup(begin, group, end, outOfOrder, hasEOL) {
   const first = group[0];
   const hasRTL = group.some(hasRtlRun);
-  let sortOnBaseline;
-  if (outOfOrder) {
-    if (hasRTL) {
-      sortRunsOnBaseline(group);
-    } else {
-      sortOnBaseline = () => sortRunsOnBaseline(group);
-    }
-  }
+  const rtlBase = outOfOrder && hasRTL && sortRunsOnBaseline(group);
+  const sortOnBaseline = outOfOrder && !hasRTL ? () => sortRunsOnBaseline(group) : null;
   const bidiContext = (0,bidi.getBidiRunContext)(group);
   let {
     item,
@@ -55855,6 +55887,7 @@ function makeLineGroup(begin, group, end, outOfOrder, hasEOL) {
     begin,
     group,
     end,
+    rtlBase,
     sortOnBaseline,
     bidiContext,
     hasRTL,
@@ -56066,10 +56099,8 @@ function layoutBidiLines(entries, getMetrics) {
     emit(entry.end);
   }
   function flushLine(hasEOL = false) {
-    if (outOfOrder && line.some(hasRtlRun)) {
-      sortRunsOnBaseline(line);
-    }
-    for (const entry of (0,bidi.reorderBidiRuns)(line, false, !!getMetrics)) {
+    const rtlBase = outOfOrder && line.some(hasRtlRun) && sortRunsOnBaseline(line);
+    for (const entry of (0,bidi.reorderBidiRuns)(line, rtlBase, !!getMetrics)) {
       appendEntry(entry);
     }
     line.length = 0;
@@ -56806,7 +56837,7 @@ class WasmImage {
     });
   }
   async decode(context, bytes, _params) {
-    ;(0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `decode` called");
+    (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.unreachable)("Abstract method `decode` called");
   }
 }
 ;
@@ -69884,17 +69915,17 @@ if (typeof Iterator.prototype.join !== "function") {
 /******/ });
 /************************************************************************/
 /******/ // The module cache
-/******/ const __webpack_module_cache__ = {};
+/******/ var __webpack_module_cache__ = {};
 /******/ 
 /******/ // The require function
 /******/ function __webpack_require__(moduleId) {
 /******/ 	// Check if module is in cache
-/******/ 	const cachedModule = __webpack_module_cache__[moduleId];
+/******/ 	var cachedModule = __webpack_module_cache__[moduleId];
 /******/ 	if (cachedModule !== undefined) {
 /******/ 		return cachedModule.exports;
 /******/ 	}
 /******/ 	// Create a new module (and put it into the cache)
-/******/ 	const module = __webpack_module_cache__[moduleId] = {
+/******/ 	var module = __webpack_module_cache__[moduleId] = {
 /******/ 		// no module.id needed
 /******/ 		// no module.loaded needed
 /******/ 		exports: {}
@@ -69916,7 +69947,7 @@ if (typeof Iterator.prototype.join !== "function") {
 /******/ 		while(i < definition.length) {
 /******/ 			var key = definition[i++];
 /******/ 			var binding = definition[i++];
-/******/ 			var descriptor = binding ? { enumerable: true, get: binding } : { enumerable: true, value: definition[i++] };
+/******/ 			var descriptor = { enumerable: true, [binding ? "get" : "value"]: binding || definition[i++] };
 /******/ 			if(!__webpack_require__.o(exports, key)) Object.defineProperty(exports, key, descriptor);
 /******/ 		}
 /******/ 	} else {
@@ -69933,9 +69964,7 @@ if (typeof Iterator.prototype.join !== "function") {
 /******/ 
 /******/ /* webpack/runtime/make namespace object */
 /******/ // define __esModule on exports
-/******/ __webpack_require__.r = (exports) => {
-/******/ 	Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } });
-/******/ };
+/******/ __webpack_require__.r = (exports) => (Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } }));
 /******/ 
 /************************************************************************/
 
@@ -71296,7 +71325,7 @@ class BasePDFStream {
     return this._fullReader?._loaded ?? 0;
   }
   getFullReader() {
-    ;(0,util.assert)(!this._fullReader, "BasePDFStream.getFullReader can only be called once.");
+    (0,util.assert)(!this._fullReader, "BasePDFStream.getFullReader can only be called once.");
     return this._fullReader = new this.#PDFStreamReader(this);
   }
   getRangeReader(begin, end) {
