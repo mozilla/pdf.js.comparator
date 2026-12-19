@@ -268,7 +268,6 @@ if [ ! -f "${WASM_PREFIX}/lib/libpdfium.a" ] || \
         ! -path "core/fxcodec/bmp/*" ! -path "core/fxcodec/gif/*" \
         ! -path "core/fxcodec/png/*" ! -path "core/fxcodec/tiff/*" \
         ! -path "core/fxcodec/brotli/*" \
-        ! -name "code_point_view.cpp" \
         ! -name "fx_memory_pa.cpp" \
         ! -name "codec_memory_sk_stream.cpp" \
         ! -name "skia_*.cpp" \
