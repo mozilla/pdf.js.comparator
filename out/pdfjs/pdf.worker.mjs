@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 43e7894
+ * pdfjsBuild = 59ed8b8
  */
 /******/ var __webpack_modules__ = ({
 
@@ -22831,6 +22831,11 @@ class PartialEvaluator {
         toUnicode.set(charCode, (0,core_unicode.glyphUnicodeToString)(unicode));
         continue;
       }
+      const sequence = (0,core_unicode.getUnicodeForGlyphSequence)(glyphBaseName);
+      if (sequence?.length > 1) {
+        toUnicode.set(charCode, sequence);
+        continue;
+      }
       let code = 0;
       for (const name of [glyphName, glyphBaseName]) {
         switch (name[0]) {
@@ -22859,7 +22864,7 @@ class PartialEvaluator {
             }
             break;
           case "u":
-            code = (0,core_unicode.getUnicodeForGlyph)(name, glyphsUnicodeMap);
+            code = sequence?.charCodeAt(0) ?? (0,core_unicode.getUnicodeForGlyph)(name, glyphsUnicodeMap);
             break;
           default:
             switch (name) {
@@ -56458,6 +56463,7 @@ class IdentityToUnicodeMap {
 /* harmony export */   getCharUnicodeCategory: () => (/* binding */ getCharUnicodeCategory),
 /* harmony export */   getGlyphsUnicodeForText: () => (/* binding */ getGlyphsUnicodeForText),
 /* harmony export */   getUnicodeForGlyph: () => (/* binding */ getUnicodeForGlyph),
+/* harmony export */   getUnicodeForGlyphSequence: () => (/* binding */ getUnicodeForGlyphSequence),
 /* harmony export */   getUnicodeRangeFor: () => (/* binding */ getUnicodeRangeFor),
 /* harmony export */   glyphUnicodeToString: () => (/* binding */ glyphUnicodeToString),
 /* harmony export */   mapSpecialUnicodeValues: () => (/* binding */ mapSpecialUnicodeValues)
@@ -56650,6 +56656,20 @@ function getGlyphsUnicodeForText(fontName) {
 }
 function glyphUnicodeToString(unicode) {
   return typeof unicode === "string" ? unicode : String.fromCodePoint(unicode);
+}
+function getUnicodeForGlyphSequence(name) {
+  if (!/^uni(?:[0-9A-F]{4})+$/.test(name)) {
+    return undefined;
+  }
+  let text = "";
+  for (let i = 3, ii = name.length; i < ii; i += 4) {
+    const code = parseInt(name.slice(i, i + 4), 16);
+    if (code >= 0xd800 && code <= 0xdfff) {
+      return undefined;
+    }
+    text += String.fromCharCode(code);
+  }
+  return text;
 }
 const getSpecialPUASymbols = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_1__.getLookupTableFactory)(t => {
   const glyphsUnicode = (0,_glyphlist_js__WEBPACK_IMPORTED_MODULE_0__.getGlyphsUnicode)();
