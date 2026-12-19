@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = c255a29
+ * pdfjsBuild = 43e7894
  */
 /******/ var __webpack_modules__ = ({
 
@@ -29492,13 +29492,13 @@ function amendFallbackToUnicode(properties) {
   });
   properties.toUnicode.amend(toUnicode);
 }
-function getMirroredGlyphShapes(charCodeToGlyphId, toUnicode, glyphNames, getUnicodeCmap = null) {
+function getGlyphShapes(charCodeToGlyphId, toUnicode, glyphNames, getUnicodeCmap = null) {
   let shapes = null,
     glyphsUnicodeMap,
     glyphIdToUnicode;
   for (const [charCode, glyphId] of charCodeToGlyphId) {
     const unicode = toUnicode.get(charCode);
-    if (!unicode || !(0,bidi.getMirroredChar)(unicode)) {
+    if (!unicode || unicode !== "\0" && !(0,bidi.getMirroredChar)(unicode)) {
       continue;
     }
     let shape = getUnicodeForGlyphBaseName(glyphNames?.[glyphId], glyphsUnicodeMap ??= (0,glyphlist.getGlyphsUnicode)());
@@ -30453,6 +30453,9 @@ class Font {
     };
   }
   checkAndRepair(name, font, properties) {
+    const {
+      isSymbolicFont
+    } = this;
     const VALID_TABLES = ["OS/2", "cmap", "head", "hhea", "hmtx", "maxp", "name", "post", "loca", "glyf", "fpgm", "prep", "cvt ", "CFF "];
     function readTables(file, numTables) {
       const tables = Object.create(null);
@@ -30588,7 +30591,10 @@ class Font {
       }
       throw new util.FormatError(`TrueType Collection does not contain "${fontName}" font.`);
     }
-    function readCmapTable(cmap, file, isSymbolicFont, hasEncoding, numGlyphs) {
+    function readCmapTable(preferFullUnicode = false) {
+      const {
+        cmap
+      } = tables;
       if (!cmap) {
         (0,util.warn)("No cmap table available.");
         return {
@@ -30598,6 +30604,9 @@ class Font {
           hasShortCmap: false
         };
       }
+      const file = font;
+      const isSymbolic = !preferFullUnicode && isSymbolicFont;
+      const hasEncoding = preferFullUnicode || properties.hasEncoding;
       let segment;
       let start = (file.start || 0) + cmap.offset;
       file.pos = start;
@@ -30613,16 +30622,16 @@ class Font {
         if (potentialTable?.platformId === platformId && potentialTable?.encodingId === encodingId) {
           continue;
         }
-        if (platformId === 0 && (encodingId === 0 || encodingId === 1 || encodingId === 3)) {
+        if (preferFullUnicode && (platformId === 0 && encodingId === 4 || platformId === 3 && encodingId === 10) && offset + 2 <= cmap.view.byteLength && cmap.view.getUint16(offset) === 12) {
+          useTable = canBreak = true;
+        } else if (platformId === 0 && (encodingId === 0 || encodingId === 1 || encodingId === 3)) {
           useTable = true;
         } else if (platformId === 1 && encodingId === 0) {
           useTable = true;
         } else if (platformId === 3 && encodingId === 1 && (hasEncoding || !potentialTable)) {
           useTable = true;
-          if (!isSymbolicFont) {
-            canBreak = true;
-          }
-        } else if (isSymbolicFont && platformId === 3 && encodingId === 0) {
+          canBreak = !isSymbolic && !preferFullUnicode;
+        } else if (isSymbolic && platformId === 3 && encodingId === 0) {
           useTable = true;
           let correctlySorted = true;
           if (i < numTables - 1) {
@@ -31654,7 +31663,6 @@ class Font {
     function hasGlyph(glyphId) {
       return !missingGlyphs?.[glyphId];
     }
-    let cmapTable = null;
     if (properties.composite) {
       const {
         cidToGidMap,
@@ -31674,10 +31682,11 @@ class Font {
         }
       });
     } else {
-      cmapTable = readCmapTable(tables.cmap, font, this.isSymbolicFont, properties.hasEncoding, numGlyphs);
-      const cmapPlatformId = cmapTable.platformId;
-      const cmapEncodingId = cmapTable.encodingId;
-      const cmapMappings = cmapTable.mappings;
+      const {
+        platformId: cmapPlatformId,
+        encodingId: cmapEncodingId,
+        mappings: cmapMappings
+      } = readCmapTable();
       let baseEncoding = [],
         forcePostTable = false;
       if (properties.hasEncoding && (properties.baseEncodingName === "MacRomanEncoding" || properties.baseEncodingName === "WinAnsiEncoding")) {
@@ -31764,23 +31773,24 @@ class Font {
       charCodeToGlyphId.set(0, 0);
     }
     if (properties.hasIncludedToUnicodeMap) {
-      this.#glyphShapes = getMirroredGlyphShapes(charCodeToGlyphId, this.toUnicode, hasGlyphNames ? properties.glyphNames : null, () => {
+      this.#glyphShapes = getGlyphShapes(charCodeToGlyphId, this.toUnicode, hasGlyphNames ? properties.glyphNames : null, () => {
         const glyphIdToUnicode = new Map();
         if (!tables.cmap) {
           return glyphIdToUnicode;
         }
-        cmapTable ??= readCmapTable(tables.cmap, font, false, true, numGlyphs);
         const {
           platformId,
           encodingId,
           mappings
-        } = cmapTable;
-        if (platformId === 0 || platformId === 3 && encodingId === 1) {
+        } = readCmapTable(true);
+        if (platformId === 0 || platformId === 3 && (encodingId === 1 || encodingId === 10)) {
           for (const {
             charCode,
             glyphId
           } of mappings) {
-            glyphIdToUnicode.getOrInsert(glyphId, charCode);
+            if (glyphId) {
+              glyphIdToUnicode.getOrInsert(glyphId, charCode);
+            }
           }
         }
         return glyphIdToUnicode;
@@ -31848,7 +31858,7 @@ class Font {
     if (properties.hasIncludedToUnicodeMap && !properties.composite && this.toUnicode instanceof to_unicode_map.ToUnicodeMap) {
       charset = font.getCharset();
       fillToUnicodeFromGlyphNames(this.toUnicode, mapping, charset, hasGlyph, properties.name);
-      this.#glyphShapes = getMirroredGlyphShapes(mapping, this.toUnicode, charset);
+      this.#glyphShapes = getGlyphShapes(mapping, this.toUnicode, charset);
     }
     const {
       numGlyphs,
@@ -32042,18 +32052,20 @@ class Font {
       vmetric = [w1y, width * 0.5, vy];
     }
     const mappedUnicode = this.toUnicode.get(charcode);
+    const hasExplicitToUnicode = this.#hasIncludedToUnicodeMap && this.toUnicode instanceof to_unicode_map.ToUnicodeMap;
+    const useGlyphShape = hasExplicitToUnicode && mappedUnicode === "\0";
     let unicode = mappedUnicode || charcode;
     if (typeof unicode === "number") {
       unicode = String.fromCharCode(unicode);
     } else if (unicode.length > 1) {
       unicode = unicode.split(/[\n\v\f\r\u0085\p{Zl}\p{Zp}]+/u).filter(Boolean).join(" ") || unicode;
     }
-    if (/^\p{Cc}$/u.test(unicode)) {
-      const isMappedWhitespace = this.#hasIncludedToUnicodeMap && this.toUnicode instanceof to_unicode_map.ToUnicodeMap && /^\s$/.test(mappedUnicode);
-      if (!isMappedWhitespace) {
-        unicode = String.fromCodePoint(SUPPLEMENTARY_PRIVATE_USE_AREA_B + unicode.charCodeAt(0));
-      }
+    if (useGlyphShape) {
+      unicode = this.#getGlyphShape(charcode) ?? "";
+    } else if (/^\p{Cc}$/u.test(unicode) && !(hasExplicitToUnicode && /^\s$/.test(mappedUnicode))) {
+      unicode = String.fromCodePoint(SUPPLEMENTARY_PRIVATE_USE_AREA_B + unicode.charCodeAt(0));
     }
+    const isUnicodeVisual = useGlyphShape ? !!(0,bidi.getMirroredChar)(unicode) : this.#isUnicodeVisual(charcode, mappedUnicode);
     let isInFont = this.toFontChar.has(charcode);
     fontCharCode = this.toFontChar.get(charcode) || charcode;
     if (this.#withoutFile) {
@@ -32103,20 +32115,21 @@ class Font {
         isRotated = fonts_utils.VERTICAL_ROTATED_CHARS.has(charCode);
       }
     }
-    glyph = new Glyph(this.fontExtraProperties, charcode, fontChar, unicode, accent, width, vmetric, operatorListId, isSpace, isInFont, isRotated, this.#isUnicodeVisual(charcode));
+    glyph = new Glyph(this.fontExtraProperties, charcode, fontChar, unicode, accent, width, vmetric, operatorListId, isSpace, isInFont, isRotated, isUnicodeVisual);
     this.#glyphCache.set(charcode, glyph);
     return glyph;
   }
-  #isUnicodeVisual(charcode) {
-    const unicode = this.toUnicode.get(charcode);
+  #isUnicodeVisual(charcode, unicode) {
     if (!unicode || !(0,bidi.getMirroredChar)(unicode)) {
       return false;
     }
     if (!this.#hasIncludedToUnicodeMap) {
       return !(this.toUnicode instanceof to_unicode_map.IdentityToUnicodeMap);
     }
-    const shape = this.#glyphShapes?.get(charcode) ?? this.#encodingToUnicode?.get(charcode);
-    return shape === unicode;
+    return this.#getGlyphShape(charcode) === unicode;
+  }
+  #getGlyphShape(charcode) {
+    return this.#glyphShapes?.get(charcode) ?? (this.differences.get(charcode) === ".notdef" ? undefined : this.#encodingToUnicode?.get(charcode));
   }
   #hasVerticalVariant(charcode) {
     const {
@@ -69556,9 +69569,6 @@ class FeatureTest {
   }
   static get isAlphaColorInputSupported() {
     return shadow(this, "isAlphaColorInputSupported", false);
-  }
-  static get isBackdropFilterSupported() {
-    return shadow(this, "isBackdropFilterSupported", typeof CSS !== "undefined" && CSS.supports("backdrop-filter", "blur(1px)"));
   }
 }
 class Util {
