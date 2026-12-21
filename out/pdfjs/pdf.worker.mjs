@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = aab42c6
+ * pdfjsBuild = fee7cd0
  */
 /******/ var __webpack_modules__ = ({
 
@@ -54840,7 +54840,7 @@ class TextRuns {
           this.settlePendingBreak();
           pendingTolerance = shift / 2;
         }
-        if ((!backwards || this.#space && !rtl && !movesBack) && !farRTL && a * pa + b * pb > 0 && isSpaceGap(gap, leftSpacing, this.#space, prevSpaceWidth, base.advance, advance)) {
+        if ((!backwards || this.#space && !rtl && !movesBack) && !farRTL && a * pa + b * pb > 0 && isSpaceGap(gap, rtl ? charSpacing : base.charSpacing, this.#space, prevSpaceWidth, base.advance, advance)) {
           leadingSpace = makeSpaceItem(rtl ? transform : prevTransform, leftAdvance, gap * prevScale, rtl ? fontName : prevFontName, vertical ? "ttb" : "ltr");
         } else if ((backwards || farRTL) && !vertical) {
           checkRightGap = true;
@@ -55065,6 +55065,10 @@ class TextRuns {
           this.#overprinted.index = glyphs.length - 1 - this.#overprinted.index;
         }
       }
+      if (run.spaceWidth === null) {
+        const previous = lineRuns.at(-1);
+        run.wordGap = normalizeType3Spacing(run.glyphs, previous?.fontName === run.fontName ? previous.wordGap : 0);
+      }
       if (run.checkRightGap) {
         run.leadingSpace = getSpaceOnRight(run, lineRuns);
       }
@@ -55150,6 +55154,38 @@ function inferTracking(glyphs, start, end, threshold) {
   }
   const maxTracking = bins.keys().some(gap => gap > value + threshold) ? 2.5 * threshold : 1.5 * threshold;
   return value > 0 && value < maxTracking && 2 * count >= samples ? value : 0;
+}
+function normalizeType3Spacing(glyphs, wordGap) {
+  let i = 0;
+  while (i < glyphs.length) {
+    const left = glyphs[i],
+      right = glyphs[i + 1];
+    const {
+      charSpacing
+    } = left;
+    const threshold = getSpaceThreshold(null, left.advance, right?.advance ?? 0);
+    if (charSpacing <= threshold) {
+      const gap = right ? getGap(left, right) : 0;
+      if (!charSpacing && gap > threshold) {
+        wordGap = gap;
+      }
+      i++;
+      continue;
+    }
+    const start = i;
+    const tolerance = Math.min(threshold, charSpacing / 4);
+    let isWordGap = Math.abs(charSpacing - wordGap) < tolerance;
+    do {
+      isWordGap ||= i + 1 < glyphs.length && Math.abs(getGap(glyphs[i], glyphs[i + 1])) < tolerance;
+      i++;
+    } while (i < glyphs.length && glyphs[i].charSpacing === charSpacing);
+    if (isWordGap) {
+      for (let j = start; j < i; j++) {
+        glyphs[j].charSpacing = 0;
+      }
+    }
+  }
+  return wordGap;
 }
 function inferSpaces({
   glyphs,
