@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = bc60246
+ * pdfjsBuild = aab42c6
  */
 
 ;// ./src/shared/util.js
@@ -2065,7 +2065,7 @@ class FloatingToolbar {
 }
 ;
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "86dbcd8b-2b9f-4a10-afa7-b931bca575f7";
+const INTERNAL_EVT = "5bb380b0-df55-4d3a-ae81-3bb5b9191dc1";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -18382,7 +18382,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "bc60246";
+const build = "aab42c6";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -28980,7 +28980,10 @@ class DrawLayer {
     this.#filterFactory = filterFactory;
     this.#pageColors = pageColors;
     if (textLayer) {
-      DrawLayer.#textLayers.get(textLayer)?.#clearSelection();
+      const previous = DrawLayer.#textLayers.get(textLayer);
+      if (previous) {
+        previous.#clearSelection();
+      }
       DrawLayer.#textLayers.set(textLayer, this);
       this.#textLayer = textLayer;
       this.#textLayerObserver = new MutationObserver(records => {
@@ -29225,7 +29228,7 @@ class DrawLayer {
     }
     for (const [textLayer, ranges] of rangesByLayer) {
       const drawLayer = this.#textLayers.get(textLayer);
-      if (!drawLayer?.#parent) {
+      if (!drawLayer || !drawLayer.#parent) {
         continue;
       }
       const clientRect = textLayer.getBoundingClientRect();
