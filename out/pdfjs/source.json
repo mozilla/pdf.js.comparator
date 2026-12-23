@@ -2,6 +2,6 @@
   "name": "pdfjs",
   "repo": "https://github.com/mozilla/pdf.js.git",
   "ref": "master",
-  "commit": "fee7cd0a70f98f3b3daed070ea6a3e16596b842d",
-  "fingerprint": "pdfjs=fee7cd0a70f98f3b3daed070ea6a3e16596b842d"
+  "commit": "1a0156cce42e89aa626525409d03985b72ac2691",
+  "fingerprint": "pdfjs=1a0156cce42e89aa626525409d03985b72ac2691"
 }
