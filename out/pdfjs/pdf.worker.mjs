@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 7204814
+ * pdfjsBuild = 8b034f2
  */
 /******/ var __webpack_modules__ = ({
 
@@ -1310,8 +1310,8 @@ var metrics = __webpack_require__(629);
 var core_sound = __webpack_require__(5919);
 // EXTERNAL MODULE: ./src/core/jpeg_stream.js
 var jpeg_stream = __webpack_require__(5495);
-// EXTERNAL MODULE: ./src/shared/math_clamp.js
-var math_clamp = /*#__PURE__*/__webpack_require__(4566);
+// EXTERNAL MODULE: ./src/shared/proposals.js
+var proposals = /*#__PURE__*/__webpack_require__(2261);
 // EXTERNAL MODULE: ./src/core/object_loader.js
 var object_loader = __webpack_require__(3047);
 // EXTERNAL MODULE: ./src/core/operator_list.js
@@ -4044,7 +4044,7 @@ class ChoiceWidgetAnnotation extends WidgetAnnotation {
     if (valueIndices.length > 0) {
       const minIndex = Math.min(...valueIndices);
       const maxIndex = Math.max(...valueIndices);
-      firstIndex = (0,math_clamp.MathClamp)(maxIndex - numberOfVisibleLines + 1, 0, minIndex);
+      firstIndex = (0,proposals.MathClamp)(maxIndex - numberOfVisibleLines + 1, 0, minIndex);
     }
     const end = Math.min(firstIndex + numberOfVisibleLines + 1, lineCount);
     const buf = ["/Tx BMC q", `1 1 ${totalWidth} ${totalHeight} re W n`];
@@ -10135,7 +10135,7 @@ function clearGlobalCaches() {
 /* harmony export */ });
 /* harmony import */ var _shared_util_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(4292);
 /* harmony import */ var _base_stream_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(1834);
-/* harmony import */ var _shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_2__ = /*#__PURE__*/__webpack_require__(4566);
+/* harmony import */ var _shared_proposals_js__WEBPACK_IMPORTED_MODULE_2__ = /*#__PURE__*/__webpack_require__(2261);
 
 
 
@@ -10428,7 +10428,7 @@ class IndexedCS extends ColorSpace {
   }
   getRgbItem(src, srcOffset, dest, destOffset) {
     const rgbLookup = this.#rgbLookup;
-    const pos = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(Math.round(src[srcOffset]), 0, this.highVal) * 3;
+    const pos = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(Math.round(src[srcOffset]), 0, this.highVal) * 3;
     dest[destOffset] = rgbLookup[pos];
     dest[destOffset + 1] = rgbLookup[pos + 1];
     dest[destOffset + 2] = rgbLookup[pos + 2];
@@ -10439,7 +10439,7 @@ class IndexedCS extends ColorSpace {
     } = this;
     const rgbLookup = this.#rgbLookup;
     for (let i = 0; i < count; ++i) {
-      const pos = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(Math.round(src[srcOffset++]), 0, highVal) * 3;
+      const pos = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(Math.round(src[srcOffset++]), 0, highVal) * 3;
       dest[destOffset++] = rgbLookup[pos];
       dest[destOffset++] = rgbLookup[pos + 1];
       dest[destOffset++] = rgbLookup[pos + 2];
@@ -10641,9 +10641,9 @@ class CalRGBCS extends ColorSpace {
   }
   #sRGBTransferFunction(color) {
     if (color <= 0.0031308) {
-      return (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(12.92 * color, 0, 1);
+      return (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(12.92 * color, 0, 1);
     }
-    return color >= 0.99554525 ? 1 : (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)((1 + 0.055) * color ** (1 / 2.4) - 0.055, 0, 1);
+    return color >= 0.99554525 ? 1 : (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)((1 + 0.055) * color ** (1 / 2.4) - 0.055, 0, 1);
   }
   #decodeL(L) {
     if (L < 0) {
@@ -10696,9 +10696,9 @@ class CalRGBCS extends ColorSpace {
     this.#matrixProduct(CalRGBCS.#BRADFORD_SCALE_INVERSE_MATRIX, LMS_D65, result);
   }
   #toRgb(src, srcOffset, dest, destOffset, scale) {
-    const A = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(src[srcOffset] * scale, 0, 1);
-    const B = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(src[srcOffset + 1] * scale, 0, 1);
-    const C = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(src[srcOffset + 2] * scale, 0, 1);
+    const A = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(src[srcOffset] * scale, 0, 1);
+    const B = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(src[srcOffset + 1] * scale, 0, 1);
+    const C = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_2__.MathClamp)(src[srcOffset + 2] * scale, 0, 1);
     const AGR = A === 1 ? 1 : A ** this.GR;
     const BGG = B === 1 ? 1 : B ** this.GG;
     const CGB = C === 1 ? 1 : C ** this.GB;
@@ -10959,8 +10959,8 @@ class IccColorSpace extends colorspace.ColorSpace {
   }
 }
 ;
-// EXTERNAL MODULE: ./src/shared/math_clamp.js
-var math_clamp = /*#__PURE__*/__webpack_require__(4566);
+// EXTERNAL MODULE: ./src/shared/proposals.js
+var proposals = /*#__PURE__*/__webpack_require__(2261);
 // EXTERNAL MODULE: ./src/core/core_utils.js
 var core_utils = __webpack_require__(5399);
 ;// ./src/core/colorspace_utils.js
@@ -11147,7 +11147,7 @@ class ColorSpaceUtils {
         case "I":
         case "Indexed":
           baseCS = await this.#subParse(cs[1], options);
-          const hiVal = (0,math_clamp.MathClamp)(xref.fetchIfRef(cs[2]), 0, 255);
+          const hiVal = (0,proposals.MathClamp)(xref.fetchIfRef(cs[2]), 0, 255);
           const lookup = xref.fetchIfRef(cs[3]);
           return new colorspace.IndexedCS(baseCS, hiVal, lookup);
         case "Separation":
@@ -12991,7 +12991,7 @@ class CipherTransformFactory {
 /* harmony export */   DataBuilder: () => (/* binding */ DataBuilder)
 /* harmony export */ });
 /* harmony import */ var _shared_util_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(4292);
-/* harmony import */ var _shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_1__ = /*#__PURE__*/__webpack_require__(4566);
+/* harmony import */ var _shared_proposals_js__WEBPACK_IMPORTED_MODULE_1__ = /*#__PURE__*/__webpack_require__(2261);
 
 
 class DataBuilder {
@@ -13052,7 +13052,7 @@ class DataBuilder {
     if (!this.#hasExactLength && newPos > this.#bufLength) {
       this.#initBuf(newPos);
     }
-    this.#view.setInt16(this.#pos, (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_1__.MathClamp)(val, -0x8000, 0x7fff));
+    this.#view.setInt16(this.#pos, (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_1__.MathClamp)(val, -0x8000, 0x7fff));
     this.#pos = newPos;
   }
   setInt32(val) {
@@ -13546,7 +13546,10 @@ var struct_tree = __webpack_require__(8802);
 var text_extraction = __webpack_require__(2139);
 // EXTERNAL MODULE: ./src/core/wasm_image.js
 var wasm_image = __webpack_require__(5412);
+// EXTERNAL MODULE: ./src/shared/proposals.js
+var proposals = /*#__PURE__*/__webpack_require__(2261);
 ;// ./src/core/xref.js
+
 
 
 
@@ -13581,8 +13584,7 @@ class XRef {
       if (this.#newPersistentRefNum) {
         this.#persistentRefsCache = new Map();
         for (let i = this.#newTemporaryRefNum; i < this.#newPersistentRefNum; i++) {
-          this.#persistentRefsCache.set(i, this.#cacheMap.get(i));
-          this.#cacheMap.delete(i);
+          this.#persistentRefsCache.set(i, (0,proposals.getAndDelete)(this.#cacheMap, i));
         }
       }
     }
@@ -25553,8 +25555,8 @@ const ExpertSubsetCharset = [".notdef", "space", "dollaroldstyle", "dollarsuperi
 var encodings = /*#__PURE__*/__webpack_require__(8294);
 // EXTERNAL MODULE: ./src/core/data_builder.js
 var data_builder = __webpack_require__(9230);
-// EXTERNAL MODULE: ./src/shared/math_clamp.js
-var math_clamp = /*#__PURE__*/__webpack_require__(4566);
+// EXTERNAL MODULE: ./src/shared/proposals.js
+var proposals = /*#__PURE__*/__webpack_require__(2261);
 ;// ./src/core/cff_parser.js
 
 
@@ -26010,7 +26012,7 @@ class CFFParser {
         for (let j = 0; j < offsetSize; ++j) {
           offset = offset << 8 | bytes[pos++];
         }
-        prevOffset = (0,math_clamp.MathClamp)(startPos + offset, prevOffset, bytesLength);
+        prevOffset = (0,proposals.MathClamp)(startPos + offset, prevOffset, bytesLength);
         offsets.push(prevOffset);
       }
       end = offsets[count];
@@ -26348,7 +26350,7 @@ class CFFParser {
         const lowerBound = 0.5 / maxZoneHeight;
         const minBlueScale = lowerBound <= DEFAULT_BLUE_SCALE ? Math.ceil(lowerBound * PRECISION) / PRECISION : -Infinity;
         const maxBlueScale = Math.floor(PRECISION / maxZoneHeight) / PRECISION;
-        const clamped = (0,math_clamp.MathClamp)(blueScale, minBlueScale, maxBlueScale);
+        const clamped = (0,proposals.MathClamp)(blueScale, minBlueScale, maxBlueScale);
         if (clamped !== blueScale) {
           privateDict.setByName("BlueScale", clamped);
         }
@@ -30801,7 +30803,7 @@ class Font {
         file.skip(2);
         const length = file.getInt32() >>> 0;
         file.skip(4);
-        const nGroups = (0,math_clamp.MathClamp)(file.getInt32() >>> 0, 0, Math.min((length - 16) / 12 | 0, (file.end - file.pos) / 12 | 0));
+        const nGroups = (0,proposals.MathClamp)(file.getInt32() >>> 0, 0, Math.min((length - 16) / 12 | 0, (file.end - file.pos) / 12 | 0));
         for (j = 0; j < nGroups && mappings.length <= 0x110000; j++) {
           const startCharCode = file.getInt32() >>> 0;
           const endCharCode = file.getInt32() >>> 0;
@@ -32536,7 +32538,7 @@ function compileType3Glyph({
 /* harmony import */ var _base_stream_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(1834);
 /* harmony import */ var _core_utils_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5399);
 /* harmony import */ var _image_utils_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(4907);
-/* harmony import */ var _shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_5__ = /*#__PURE__*/__webpack_require__(4566);
+/* harmony import */ var _shared_proposals_js__WEBPACK_IMPORTED_MODULE_5__ = /*#__PURE__*/__webpack_require__(2261);
 
 
 
@@ -32707,10 +32709,10 @@ class PDFFunction {
       for (let i = 0; i < inputSize; ++i) {
         const domain_2i = domain[2 * i];
         const domain_2i_1 = domain[2 * i + 1];
-        const xi = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_5__.MathClamp)(src[srcOffset + i], domain_2i, domain_2i_1);
+        const xi = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_5__.MathClamp)(src[srcOffset + i], domain_2i, domain_2i_1);
         let e = interpolate(xi, domain_2i, domain_2i_1, encode[2 * i], encode[2 * i + 1]);
         const size_i = size[i];
-        e = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_5__.MathClamp)(e, 0, size_i - 1);
+        e = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_5__.MathClamp)(e, 0, size_i - 1);
         const e0 = Math.floor(e);
         base += e0 * k;
         if (e !== e0) {
@@ -32759,7 +32761,7 @@ class PDFFunction {
           rj += samples[vertices[i] + j] * vertexWeights[i];
         }
         rj = interpolate(rj, 0, 1, decode[2 * j], decode[2 * j + 1]);
-        dest[destOffset + j] = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_5__.MathClamp)(rj, range[2 * j], range[2 * j + 1]);
+        dest[destOffset + j] = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_5__.MathClamp)(rj, range[2 * j], range[2 * j + 1]);
       }
     }
     return setArity(constructSampledFn, inputSize, outputSize);
@@ -32814,7 +32816,7 @@ class PDFFunction {
     const encode = toNumberArray(dict.getArray("Encode"));
     const tmpBuf = new Float32Array(1);
     function constructStitchedFn(src, srcOffset, dest, destOffset) {
-      const v = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_5__.MathClamp)(src[srcOffset], domain[0], domain[1]);
+      const v = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_5__.MathClamp)(src[srcOffset], domain[0], domain[1]);
       const length = bounds.length;
       let i;
       for (i = 0; i < length; ++i) {
@@ -37772,7 +37774,7 @@ const getDingbatsGlyphsUnicode = (0,_core_utils_js__WEBPACK_IMPORTED_MODULE_0__.
 /* harmony import */ var _decode_stream_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(4563);
 /* harmony import */ var _jpeg_stream_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(5495);
 /* harmony import */ var _jpx_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(4242);
-/* harmony import */ var _shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_8__ = /*#__PURE__*/__webpack_require__(4566);
+/* harmony import */ var _shared_proposals_js__WEBPACK_IMPORTED_MODULE_8__ = /*#__PURE__*/__webpack_require__(2261);
 /* harmony import */ var _primitives_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(5632);
 
 
@@ -37809,9 +37811,9 @@ function sumPreblendedRow(sums, rgbRow, rgbX, alpha, alphaOffset, alphaX, [matte
     const opacity = alpha[alphaOffset + alphaX[x]];
     if (opacity !== 0) {
       const i = rgbX[x];
-      sums[k] += (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_8__.MathClamp)((rgbRow[i] - matteR) * 255 + matteR * opacity, 0, 255 * opacity);
-      sums[k + 1] += (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_8__.MathClamp)((rgbRow[i + 1] - matteG) * 255 + matteG * opacity, 0, 255 * opacity);
-      sums[k + 2] += (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_8__.MathClamp)((rgbRow[i + 2] - matteB) * 255 + matteB * opacity, 0, 255 * opacity);
+      sums[k] += (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_8__.MathClamp)((rgbRow[i] - matteR) * 255 + matteR * opacity, 0, 255 * opacity);
+      sums[k + 1] += (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_8__.MathClamp)((rgbRow[i + 1] - matteG) * 255 + matteG * opacity, 0, 255 * opacity);
+      sums[k + 2] += (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_8__.MathClamp)((rgbRow[i + 2] - matteB) * 255 + matteB * opacity, 0, 255 * opacity);
       sums[k + 3] += opacity;
     }
   }
@@ -38149,7 +38151,7 @@ class PDFImage {
     let index = 0;
     for (i = 0, ii = this.width * this.height; i < ii; i++) {
       for (let j = 0; j < numComps; j++) {
-        buffer[index] = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_8__.MathClamp)(decodeAddends[j] + buffer[index] * decodeCoefficients[j], 0, max);
+        buffer[index] = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_8__.MathClamp)(decodeAddends[j] + buffer[index] * decodeCoefficients[j], 0, max);
         index++;
       }
     }
@@ -38215,7 +38217,7 @@ class PDFImage {
           bits += 8;
         }
         const remainingBits = bits - bpc;
-        output[i] = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_8__.MathClamp)(buf >> remainingBits, 0, max);
+        output[i] = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_8__.MathClamp)(buf >> remainingBits, 0, max);
         buf &= (1 << remainingBits) - 1;
         bits = remainingBits;
       }
@@ -46745,7 +46747,7 @@ class Linearization {
 /* harmony import */ var _core_utils_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(5399);
 /* harmony import */ var _base_stream_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(1834);
 /* harmony import */ var _colorspace_utils_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(2056);
-/* harmony import */ var _shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_4__ = /*#__PURE__*/__webpack_require__(4566);
+/* harmony import */ var _shared_proposals_js__WEBPACK_IMPORTED_MODULE_4__ = /*#__PURE__*/__webpack_require__(2261);
 
 
 
@@ -46762,7 +46764,7 @@ const ShadingType = {
 };
 const MAX_SAMPLED_COLOR_COMPONENTS = 1 << 16;
 function getColorConversionBatchSize(count, numComps) {
-  return (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_4__.MathClamp)(Math.floor(MAX_SAMPLED_COLOR_COMPONENTS / numComps), 1, count);
+  return (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_4__.MathClamp)(Math.floor(MAX_SAMPLED_COLOR_COMPONENTS / numComps), 1, count);
 }
 async function parseShadingFunction(fnObj, pdfFunctionFactory, numInputs, numOutputs) {
   const fn = await pdfFunctionFactory.create(fnObj, true);
@@ -47037,7 +47039,7 @@ class FunctionBasedShading extends BaseShading {
   getSamplingGrid(transform) {
     const [x0, x1, y0, y1] = this.domain;
     const [a, b, c, d] = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.Util.transform(transform, this.matrix);
-    const steps = (span, scale) => (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_4__.MathClamp)(Math.ceil(Math.abs(span) * scale), 1, FunctionBasedShading.MAX_STEP_COUNT);
+    const steps = (span, scale) => (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_4__.MathClamp)(Math.ceil(Math.abs(span) * scale), 1, FunctionBasedShading.MAX_STEP_COUNT);
     return [steps(x1 - x0, Math.hypot(a, b)), steps(y1 - y0, Math.hypot(c, d))];
   }
   getIR([stepsX, stepsY]) {
@@ -47585,9 +47587,9 @@ class MeshShading extends BaseShading {
     const figureMaxX = Math.max(coords[pi[0]][0], coords[pi[3]][0], coords[pi[12]][0], coords[pi[15]][0]);
     const figureMaxY = Math.max(coords[pi[0]][1], coords[pi[3]][1], coords[pi[12]][1], coords[pi[15]][1]);
     let splitXBy = Math.ceil((figureMaxX - figureMinX) * MeshShading.TRIANGLE_DENSITY / (this.bounds[2] - this.bounds[0]));
-    splitXBy = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_4__.MathClamp)(splitXBy, MeshShading.MIN_SPLIT_PATCH_CHUNKS_AMOUNT, MeshShading.MAX_SPLIT_PATCH_CHUNKS_AMOUNT);
+    splitXBy = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_4__.MathClamp)(splitXBy, MeshShading.MIN_SPLIT_PATCH_CHUNKS_AMOUNT, MeshShading.MAX_SPLIT_PATCH_CHUNKS_AMOUNT);
     let splitYBy = Math.ceil((figureMaxY - figureMinY) * MeshShading.TRIANGLE_DENSITY / (this.bounds[3] - this.bounds[1]));
-    splitYBy = (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_4__.MathClamp)(splitYBy, MeshShading.MIN_SPLIT_PATCH_CHUNKS_AMOUNT, MeshShading.MAX_SPLIT_PATCH_CHUNKS_AMOUNT);
+    splitYBy = (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_4__.MathClamp)(splitYBy, MeshShading.MIN_SPLIT_PATCH_CHUNKS_AMOUNT, MeshShading.MAX_SPLIT_PATCH_CHUNKS_AMOUNT);
     const verticesPerRow = splitXBy + 1;
     const figureCoords = new Int32Array((splitYBy + 1) * verticesPerRow);
     const figureColors = new Int32Array((splitYBy + 1) * verticesPerRow);
@@ -48765,8 +48767,8 @@ class PSStackToTree {
   }
 }
 ;
-// EXTERNAL MODULE: ./src/shared/math_clamp.js
-var math_clamp = /*#__PURE__*/__webpack_require__(4566);
+// EXTERNAL MODULE: ./src/shared/proposals.js
+var proposals = /*#__PURE__*/__webpack_require__(2261);
 ;// ./src/core/postscript/js_evaluator.js
 
 
@@ -49059,7 +49061,7 @@ class PsJsCompiler {
             const slot = ir[ip++] | 0;
             const min = ir[ip++];
             const max = ir[ip++];
-            dest[destOffset + slot] = (0,math_clamp.MathClamp)(stack[--sp], min, max);
+            dest[destOffset + slot] = (0,proposals.MathClamp)(stack[--sp], min, max);
             break;
           }
         case OP.IF:
@@ -49539,7 +49541,7 @@ class PSStackBasedInterpreter {
       const base = this.#sp - nOut;
       for (let i = 0; i < nOut; i++) {
         const v = base + i >= 0 ? this.#stack[base + i] : 0;
-        dest[destOffset + i] = (0,math_clamp.MathClamp)(v, range[i * 2], range[i * 2 + 1]);
+        dest[destOffset + i] = (0,proposals.MathClamp)(v, range[i * 2], range[i * 2 + 1]);
       }
     };
   }
@@ -57634,8 +57636,8 @@ __webpack_require__.d(__webpack_exports__, {
 var symbol_utils = __webpack_require__(1318);
 // EXTERNAL MODULE: ./src/core/xfa/namespaces.js
 var namespaces = __webpack_require__(7088);
-// EXTERNAL MODULE: ./src/shared/math_clamp.js
-var math_clamp = /*#__PURE__*/__webpack_require__(4566);
+// EXTERNAL MODULE: ./src/shared/proposals.js
+var proposals = /*#__PURE__*/__webpack_require__(2261);
 // EXTERNAL MODULE: ./src/core/xfa/html_utils.js + 1 modules
 var html_utils = __webpack_require__(1037);
 ;// ./src/core/xfa/layout.js
@@ -57719,14 +57721,14 @@ function addHTML(node, html, bbox) {
       }
     case "table":
       {
-        extra.width = (0,math_clamp.MathClamp)(w, extra.width, availableSpace.width);
+        extra.width = (0,proposals.MathClamp)(w, extra.width, availableSpace.width);
         extra.height += h;
         extra.children.push(html);
         break;
       }
     case "tb":
       {
-        extra.width = (0,math_clamp.MathClamp)(w, extra.width, availableSpace.width);
+        extra.width = (0,proposals.MathClamp)(w, extra.width, availableSpace.width);
         extra.height += h;
         extra.children.push(html);
         break;
@@ -67140,7 +67142,7 @@ const $uid = Symbol("uid");
 /* harmony export */   getStringOption: () => (/* binding */ getStringOption),
 /* harmony export */   stripQuotes: () => (/* binding */ stripQuotes)
 /* harmony export */ });
-/* harmony import */ var _shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_0__ = /*#__PURE__*/__webpack_require__(4566);
+/* harmony import */ var _shared_proposals_js__WEBPACK_IMPORTED_MODULE_0__ = /*#__PURE__*/__webpack_require__(2261);
 /* harmony import */ var _shared_util_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(4292);
 
 
@@ -67260,7 +67262,7 @@ function getColor(data, def = [0, 0, 0]) {
   }
   const color = data.split(",", 3).map(c => {
     c = parseInt(c.trim(), 10);
-    return isNaN(c) ? 0 : (0,_shared_math_clamp_js__WEBPACK_IMPORTED_MODULE_0__.MathClamp)(c, 0, 255);
+    return isNaN(c) ? 0 : (0,_shared_proposals_js__WEBPACK_IMPORTED_MODULE_0__.MathClamp)(c, 0, 255);
   });
   if (color.length < 3) {
     return {
@@ -69009,7 +69011,7 @@ function serializeFontFamily(fontFamily) {
 /* harmony export */ });
 /* unused harmony export convertRGBToRGBA */
 /* harmony import */ var _util_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(4292);
-/* harmony import */ var _math_clamp_js__WEBPACK_IMPORTED_MODULE_1__ = /*#__PURE__*/__webpack_require__(4566);
+/* harmony import */ var _proposals_js__WEBPACK_IMPORTED_MODULE_1__ = /*#__PURE__*/__webpack_require__(2261);
 
 
 function convertToRGBA(params) {
@@ -69074,7 +69076,7 @@ function convertRGBToRGBA({
   let i = 0;
   const len = width * height * 3;
   const byteOffset = src.byteOffset + srcPos;
-  const len32 = byteOffset % 4 === 0 ? Math.floor((0,_math_clamp_js__WEBPACK_IMPORTED_MODULE_1__.MathClamp)(src.length - srcPos, 0, len) / 4) : 0;
+  const len32 = byteOffset % 4 === 0 ? Math.floor((0,_proposals_js__WEBPACK_IMPORTED_MODULE_1__.MathClamp)(src.length - srcPos, 0, len) / 4) : 0;
   const src32 = len32 > 0 ? new Uint32Array(src.buffer, byteOffset, len32) : null;
   const alphaMask = _util_js__WEBPACK_IMPORTED_MODULE_0__.FeatureTest.isLittleEndian ? 0xff000000 : 0xff;
   if (_util_js__WEBPACK_IMPORTED_MODULE_0__.FeatureTest.isLittleEndian) {
@@ -69119,19 +69121,6 @@ function grayToRGBA(src, dest) {
       dest[i] = src[i] * 0x1010100 | 0x000000ff;
     }
   }
-}
-;
-
-/***/ },
-
-/***/ 4566
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   MathClamp: () => (/* binding */ MathClamp)
-/* harmony export */ });
-function MathClamp(v, min, max) {
-  return Math.min(Math.max(v, min), max);
 }
 ;
 
@@ -69233,6 +69222,25 @@ class MurmurHash3_64 {
     h1 ^= h2 >>> 1;
     return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
   }
+}
+;
+
+/***/ },
+
+/***/ 2261
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   MathClamp: () => (/* binding */ MathClamp),
+/* harmony export */   getAndDelete: () => (/* binding */ getAndDelete)
+/* harmony export */ });
+function getAndDelete(map, key) {
+  const val = map.get(key);
+  map.delete(key);
+  return val;
+}
+function MathClamp(v, min, max) {
+  return Math.min(Math.max(v, min), max);
 }
 ;
 
@@ -70155,8 +70163,8 @@ var util = __webpack_require__(4292);
 var core_utils = __webpack_require__(5399);
 // EXTERNAL MODULE: ./src/core/primitives.js
 var primitives = __webpack_require__(5632);
-// EXTERNAL MODULE: ./src/shared/math_clamp.js
-var math_clamp = /*#__PURE__*/__webpack_require__(4566);
+// EXTERNAL MODULE: ./src/shared/proposals.js
+var proposals = /*#__PURE__*/__webpack_require__(2261);
 // EXTERNAL MODULE: ./src/core/stream.js
 var core_stream = __webpack_require__(4106);
 ;// ./src/core/chunked_stream.js
@@ -70485,11 +70493,10 @@ class ChunkedStreamManager {
     }
     const loadedRequests = [];
     for (let curChunk = beginChunk; curChunk < endChunk; ++curChunk) {
-      const requestIds = this._requestsByChunk.get(curChunk);
+      const requestIds = (0,proposals.getAndDelete)(this._requestsByChunk, curChunk);
       if (!requestIds) {
         continue;
       }
-      this._requestsByChunk.delete(curChunk);
       for (const requestId of requestIds) {
         const chunksNeeded = this.#chunksNeededByRequest.get(requestId);
         chunksNeeded.delete(curChunk);
@@ -70514,12 +70521,10 @@ class ChunkedStreamManager {
       }
     }
     for (const requestId of loadedRequests) {
-      const capability = this._promisesByRequest.get(requestId);
-      this._promisesByRequest.delete(requestId);
-      capability.resolve();
+      ;(0,proposals.getAndDelete)(this._promisesByRequest, requestId).resolve();
     }
     this.msgHandler.send("DocProgress", {
-      loaded: (0,math_clamp.MathClamp)(stream.numChunksLoaded * chunkSize, stream.progressiveDataLength, length),
+      loaded: (0,proposals.MathClamp)(stream.numChunksLoaded * chunkSize, stream.progressiveDataLength, length),
       total: length
     });
   }
@@ -71080,6 +71085,7 @@ class NetworkPdfManager extends BasePdfManager {
 ;
 ;// ./src/shared/message_handler.js
 
+
 const CallbackKind = {
   DATA: 1,
   ERROR: 2
@@ -71149,11 +71155,10 @@ class MessageHandler {
         callbackId,
         callback
       } = data;
-      const capability = this.#callbackCapabilities.get(callbackId);
+      const capability = (0,proposals.getAndDelete)(this.#callbackCapabilities, callbackId);
       if (!capability) {
         throw new Error(`Cannot resolve callback ${callbackId}`);
       }
-      this.#callbackCapabilities.delete(callbackId);
       if (callback === CallbackKind.DATA) {
         capability.resolve(data.data);
       } else if (callback === CallbackKind.ERROR) {

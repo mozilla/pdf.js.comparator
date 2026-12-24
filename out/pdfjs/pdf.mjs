@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 7204814
+ * pdfjsBuild = 8b034f2
  */
 
 ;// ./src/shared/util.js
@@ -824,7 +824,12 @@ if (typeof Iterator.prototype.join !== "function") {
   };
 }
 ;
-;// ./src/shared/math_clamp.js
+;// ./src/shared/proposals.js
+function getAndDelete(map, key) {
+  const val = map.get(key);
+  map.delete(key);
+  return val;
+}
 function MathClamp(v, min, max) {
   return Math.min(Math.max(v, min), max);
 }
@@ -2065,7 +2070,7 @@ class FloatingToolbar {
 }
 ;
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "db00b092-6048-4fff-89b8-1459060fa9e1";
+const INTERNAL_EVT = "0c37c9fb-aa7d-40c9-9106-07360566fc99";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -7402,6 +7407,7 @@ class StatTimer {
 ;
 ;// ./src/shared/message_handler.js
 
+
 const CallbackKind = {
   DATA: 1,
   ERROR: 2
@@ -7471,11 +7477,10 @@ class MessageHandler {
         callbackId,
         callback
       } = data;
-      const capability = this.#callbackCapabilities.get(callbackId);
+      const capability = getAndDelete(this.#callbackCapabilities, callbackId);
       if (!capability) {
         throw new Error(`Cannot resolve callback ${callbackId}`);
       }
-      this.#callbackCapabilities.delete(callbackId);
       if (callback === CallbackKind.DATA) {
         capability.resolve(data.data);
       } else if (callback === CallbackKind.ERROR) {
@@ -18382,7 +18387,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "7204814";
+const build = "8b034f2";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -28898,6 +28903,7 @@ class AnnotationEditorLayer {
 ;// ./src/display/draw_layer.js
 
 
+
 const SELECTION_TILE_SIZE = 256;
 function getRelativeRect(rect, page) {
   return {
@@ -29563,8 +29569,7 @@ class DrawLayer {
     if (this.#parent === null) {
       return;
     }
-    this.#mapping.get(id).remove();
-    this.#mapping.delete(id);
+    getAndDelete(this.#mapping, id).remove();
   }
   destroy() {
     this.#parent = null;
