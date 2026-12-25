@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 9db1f46
+ * pdfjsBuild = a067f91
  */
 /******/ var __webpack_modules__ = ({
 
@@ -55421,7 +55421,7 @@ function getVisualJoinedAdvances(glyphs, first, last, font) {
   }
   return getJoinedAdvances(parts, font).filter((_, i) => parts[i] !== " ").reverse();
 }
-function measureGlyphGaps(glyphs, first, last, font, tolerance, joinedWidths) {
+function measureGlyphGaps(glyphs, first, last, font, tolerance, joinedWidths, rule) {
   const {
     kerning
   } = font;
@@ -55434,15 +55434,25 @@ function measureGlyphGaps(glyphs, first, last, font, tolerance, joinedWidths) {
       unicode
     } = glyph;
     codePoints.length = 0;
-    const width = joinedWidths ? joinedWidths[i - first] : getTextAdvance(unicode, font, codePoints);
-    if (!joinedWidths && !codePoints.length || !Number.isFinite(width) || unicode.includes(" ")) {
+    let width;
+    if (joinedWidths) {
+      width = joinedWidths[i - first];
+    } else if (rule && glyph.ligature) {
+      width = rule.advance * 1000;
+    } else {
+      width = getTextAdvance(unicode, font, codePoints);
+      if (!codePoints.length) {
+        return false;
+      }
+    }
+    if (!Number.isFinite(width) || unicode.includes(" ")) {
       return false;
     }
-    if (!joinedWidths && codePoints.length === 1 && width > 0 && Math.abs(width - glyph.advance) > tolerance) {
+    if (codePoints.length === 1 && width > 0 && Math.abs(width - glyph.advance) > tolerance) {
       glyph.textLayerAdvance = width / 1000;
     }
     if (i > first) {
-      const kern = space || joinedWidths ? 0 : kerning.get(getKerningKey(previousLastCodePoint, codePoints[0])) ?? 0;
+      const kern = space || !previousLength || !codePoints.length ? 0 : kerning.get(getKerningKey(previousLastCodePoint, codePoints[0])) ?? 0;
       glyph.delta = glyph.offset - glyphs[i - 1].offset - previousWidth - kern;
       glyph.letterCount = joinedWidths ? 0 : previousLength + Number(space);
     }
@@ -55610,15 +55620,25 @@ function layoutRun(entry, font, items) {
   }
   let first = 0;
   for (let i = 0; i <= last; i++) {
-    const glyph = glyphs[i];
-    if (!glyph.ligature) {
+    const {
+      ligature,
+      unicode,
+      advance
+    } = glyphs[i];
+    if (!ligature) {
       continue;
+    }
+    const rule = addLigature(font, unicode, advance);
+    const canInline = first === 0 && last > 0 && rule && SIMPLE_ASCII.test(item.str) && glyphs.findLastIndex(glyph => glyph.ligature) === i && item.str.indexOf(unicode) === item.str.lastIndexOf(unicode);
+    if (canInline && fitSpan(run, item, font, items, 0, last, {
+      rule
+    })) {
+      return;
     }
     if (first < i) {
       layoutPlainSpan(first, i - 1);
     }
-    const span = last === 0 ? item : makeTextItem(run, i, i, glyph.unicode);
-    const rule = addLigature(font, span.str, glyph.advance);
+    const span = last === 0 ? item : makeTextItem(run, i, i, unicode);
     if (rule) {
       span.textLayerLigature = rule.feature;
       span.textLayerAdvance = rule.advance;
@@ -55683,13 +55703,18 @@ function layoutSpan({
   const parts = rtl && CURSIVE_REGEXP.test(str) ? getCursiveParts(glyphs, start, last) : [[start, last, false]];
   for (const [first, end, cursive] of parts) {
     const item = first === start && end === last ? fullItem : makeTextItem(run, first, end, getSpanText(glyphs, first, end, rtl), dir);
-    fitSpan(run, item, font, items, first, end, cursive);
+    fitSpan(run, item, font, items, first, end, {
+      cursive
+    });
   }
   if (rtl) {
     core_utils.reverseRange(items, firstItem);
   }
 }
-function fitSpan(run, fullItem, font, items, start, last, cursive) {
+function fitSpan(run, fullItem, font, items, start, last, {
+  cursive,
+  rule
+}) {
   const {
     glyphs,
     scale,
@@ -55703,7 +55728,7 @@ function fitSpan(run, fullItem, font, items, start, last, cursive) {
   const tolerance = POSITION_TOLERANCE / scale;
   const minSpacing = 1000 * MIN_CSS_SPACING / fontSize;
   const joinedWidths = cursive && getVisualJoinedAdvances(glyphs, start, last, font);
-  const fit = measureGlyphGaps(glyphs, start, last, font, tolerance, joinedWidths);
+  const fit = measureGlyphGaps(glyphs, start, last, font, tolerance, joinedWidths, rule);
   const getSpacing = (first, end) => {
     const endDelta = cursive ? joinedWidths[end - start] - glyphs[end].advance : 0;
     return fitSpacing({
@@ -55760,11 +55785,18 @@ function fitSpan(run, fullItem, font, items, start, last, cursive) {
   function append(first, end) {
     const advance = fit && first === end && glyphs[first].textLayerAdvance;
     const spacing = fit && !advance ? getSpacing(first, end) : undefined;
+    if (rule) {
+      if (spacing?.letterSpacing !== 0) {
+        return false;
+      }
+      fullItem.textLayerLigature = rule.feature;
+    }
     if (spacing === null) {
       appendFitted(first, end);
     } else {
       emit(first, end, spacing, advance);
     }
+    return true;
   }
   function emit(first, end, spacing, advance) {
     const item = first === start && end === last ? fullItem : makeTextItem(run, first, end, getSpanText(glyphs, first, end, rtl), dir);
@@ -55797,11 +55829,14 @@ function fitSpan(run, fullItem, font, items, start, last, cursive) {
     const left = glyphs[i - 1],
       right = glyphs[i];
     if (fit && (left.textLayerAdvance || right.textLayerAdvance) || right.space && getGap(left, right) > MAX_INLINE_SPACE) {
+      if (rule) {
+        return false;
+      }
       append(first, i - 1);
       first = i;
     }
   }
-  append(first, last);
+  return append(first, last);
 }
 function intersectRun(intersector, run) {
   const {
