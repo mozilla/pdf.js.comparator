@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 250e4ae
+ * pdfjsBuild = 94483ba
  */
 /******/ var __webpack_modules__ = ({
 
@@ -1039,18 +1039,15 @@ class FakeUnicodeFont {
     this.fontName = primitives.Name.get(`InvalidPDFjsFont_${fontFamily}_${FakeUnicodeFont.#fontNameId++}`);
   }
   get fontDescriptorRef() {
-    if (!FakeUnicodeFont._fontDescriptorRef) {
-      const fontDescriptor = new primitives.Dict(this.xref);
-      fontDescriptor.setIfName("Type", "FontDescriptor");
-      fontDescriptor.set("FontName", this.fontName);
-      fontDescriptor.set("FontFamily", "MyriadPro Regular");
-      fontDescriptor.set("FontBBox", [0, 0, 0, 0]);
-      fontDescriptor.setIfName("FontStretch", "Normal");
-      fontDescriptor.set("FontWeight", 400);
-      fontDescriptor.set("ItalicAngle", 0);
-      FakeUnicodeFont._fontDescriptorRef = this.xref.getNewPersistentRef(fontDescriptor);
-    }
-    return FakeUnicodeFont._fontDescriptorRef;
+    const fontDescriptor = new primitives.Dict(this.xref);
+    fontDescriptor.setIfName("Type", "FontDescriptor");
+    fontDescriptor.set("FontName", this.fontName);
+    fontDescriptor.set("FontFamily", "MyriadPro Regular");
+    fontDescriptor.set("FontBBox", [0, 0, 0, 0]);
+    fontDescriptor.setIfName("FontStretch", "Normal");
+    fontDescriptor.set("FontWeight", 400);
+    fontDescriptor.set("ItalicAngle", 0);
+    return util.shadow(this, "fontDescriptorRef", this.xref.getNewPersistentRef(fontDescriptor));
   }
   get descendantFontRef() {
     const descendantFont = new primitives.Dict(this.xref);
