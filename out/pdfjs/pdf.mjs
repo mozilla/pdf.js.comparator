@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = b2da8b9
+ * pdfjsBuild = 250e4ae
  */
 
 ;// ./src/shared/util.js
@@ -2070,7 +2070,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "065e6dd1-244c-4541-9b27-0c11e0e3a620";
+const INTERNAL_EVT = "6e27ff0c-3cfc-4daf-8cfa-0e6a1f5427e3";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -18403,7 +18403,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "b2da8b9";
+const build = "250e4ae";
 
 ;// ./src/display/editor/color_picker.js
 
