@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 9010286
+ * pdfjsBuild = b2da8b9
  */
 /******/ var __webpack_modules__ = ({
 
@@ -2251,8 +2251,11 @@ class Annotation {
     }
     if (!(fsRef instanceof primitives.Ref)) {
       fsRef = file_spec.FileSpec.pickPlatformItem(fsDict.get("EF"), true);
+      if (!(fsRef instanceof primitives.Ref)) {
+        return undefined;
+      }
     }
-    return fsRef instanceof primitives.Ref ? annotationGlobals.catalog.getAttachmentIdForAnnotation(fsRef, isSound) : undefined;
+    return [annotationGlobals.catalog.getAttachmentIdForAnnotation(fsRef, isSound)];
   }
   get width() {
     return this.data.rect[2] - this.data.rect[0];
@@ -5139,7 +5142,7 @@ class FileAttachmentAnnotation extends MarkupAnnotation {
     const fsDict = dict.get("FS");
     this.data.hasOwnCanvas = this.data.noRotate;
     this.data.noHTML = false;
-    this.data.fileId = this._getAttachmentId(fsDict, dict.getRaw("FS"), annotationGlobals);
+    this.data.fileIds = this._getAttachmentId(fsDict, dict.getRaw("FS"), annotationGlobals);
     this.data.file = new file_spec.FileSpec(fsDict).serializable;
     const name = dict.get("Name");
     this.data.name = name instanceof primitives.Name ? string_utils.stringToPDFString(name.name) : "PushPin";
@@ -5163,7 +5166,7 @@ class MediaAnnotation extends Annotation {
   }, annotationGlobals) {
     this.data.noHTML = false;
     this.data.richMedia = {
-      fileId: this._getAttachmentId(assetDict, assetRef, annotationGlobals, wrapSound),
+      fileIds: this._getAttachmentId(assetDict, assetRef, annotationGlobals, wrapSound),
       filename,
       contentType
     };
@@ -8719,8 +8722,9 @@ class Catalog {
       }
       const outlineItem = {
         action: data.action,
-        attachmentId: data.attachmentId,
+        attachmentIds: data.attachmentIds,
         attachment: data.attachment,
+        attachmentDest: data.attachmentDest,
         dest: data.dest,
         url: data.url,
         unsafeUrl: data.unsafeUrl,
@@ -9896,18 +9900,39 @@ class Catalog {
           }
           break;
         case "GoToE":
-          const target = action.get("T");
-          let id = null;
-          if (target instanceof primitives.Dict) {
+          const MAX_TARGETS = 10;
+          const targetRefs = new primitives.RefSet();
+          const ids = [];
+          let currDict = action;
+          while (true) {
+            const target = currDict.get("T");
+            if (!(target instanceof primitives.Dict)) {
+              break;
+            }
+            const {
+              objId
+            } = target;
+            if (objId) {
+              if (targetRefs.has(objId)) {
+                break;
+              }
+              targetRefs.put(objId);
+            }
             const relationship = target.get("R");
             const name = target.get("N");
-            if (primitives.isName(relationship, "C") && typeof name === "string") {
-              id = string_utils.stringToPDFString(name, true);
+            if (!primitives.isName(relationship, "C") || typeof name !== "string") {
+              break;
             }
+            if (ids.length > MAX_TARGETS) {
+              util.warn(`Max /GoToE target depth limit reached.`);
+              break;
+            }
+            ids.push(string_utils.stringToPDFString(name, true));
+            currDict = target;
           }
-          if (docAttachments && id) {
-            resultObj.attachmentId = id;
-            resultObj.attachment = docAttachments.get(id);
+          if (docAttachments && ids.length) {
+            resultObj.attachmentIds = ids;
+            resultObj.attachment = docAttachments.get(ids[0]);
             const attachmentDest = fetchRemoteDest(action);
             if (attachmentDest) {
               resultObj.attachmentDest = attachmentDest;

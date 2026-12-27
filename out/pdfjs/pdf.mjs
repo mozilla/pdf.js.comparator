@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 9010286
+ * pdfjsBuild = b2da8b9
  */
 
 ;// ./src/shared/util.js
@@ -2070,7 +2070,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "22c3a005-a9b6-421a-b46a-42d7bcfe05da";
+const INTERNAL_EVT = "065e6dd1-244c-4541-9b27-0c11e0e3a620";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -16840,8 +16840,8 @@ class PDFDocumentProxy {
   getAttachments() {
     return this._transport.getAttachments();
   }
-  getAttachmentContent(id) {
-    return this._transport.getAttachmentContent(id);
+  getAttachmentContent(ids) {
+    return this._transport.getAttachmentContent(ids);
   }
   getAnnotationsByType(types, pageIndexesToSkip) {
     return this._transport.getAnnotationsByType(types, pageIndexesToSkip);
@@ -18043,8 +18043,24 @@ class WorkerTransport {
   getAttachments() {
     return this.messageHandler.sendWithPromise("GetAttachments", null);
   }
-  getAttachmentContent(id) {
-    return this.messageHandler.sendWithPromise("GetAttachmentContent", id);
+  async #getNestedAttachmentContent(data, ids) {
+    const subLoadingTask = getDocument({
+      data
+    });
+    subLoadingTask.onPassword = this.loadingTask.onPassword;
+    try {
+      const subPdfDocument = await subLoadingTask.promise;
+      return await subPdfDocument.getAttachmentContent(ids);
+    } finally {
+      await subLoadingTask.destroy();
+    }
+  }
+  async getAttachmentContent(ids) {
+    if (!Array.isArray(ids) || !ids.length) {
+      throw new Error("Invalid attachment identifiers.");
+    }
+    const content = await this.messageHandler.sendWithPromise("GetAttachmentContent", ids[0]);
+    return ids.length > 1 ? this.#getNestedAttachmentContent(content, ids.slice(1)) : content;
   }
   getAnnotationsByType(types, pageIndexesToSkip) {
     return this.messageHandler.sendWithPromise("GetAnnotationsByType", {
@@ -18387,7 +18403,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "9010286";
+const build = "b2da8b9";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -19688,7 +19704,7 @@ class LinkAnnotationElement extends AnnotationElement {
       this._bindNamedAction(link, data.action, data.overlaidText);
       isBound = true;
     } else if (data.attachment) {
-      this.#bindAttachment(link, data.attachmentId, data.attachment, data.overlaidText, data.attachmentDest);
+      this.#bindAttachment(link, data.attachmentIds, data.attachment, data.overlaidText, data.attachmentDest);
       isBound = true;
     } else if (data.setOCGState) {
       this.#bindSetOCGState(link, data.setOCGState, data.overlaidText);
@@ -19747,7 +19763,7 @@ class LinkAnnotationElement extends AnnotationElement {
     }
     this.#setInternalLink();
   }
-  #bindAttachment(link, attachmentId, attachment, overlaidText = "", dest = null) {
+  #bindAttachment(link, attachmentIds, attachment, overlaidText = "", dest = null) {
     link.href = this.linkService.getAnchorUrl("");
     if (attachment.description) {
       link.title = attachment.description;
@@ -19755,7 +19771,7 @@ class LinkAnnotationElement extends AnnotationElement {
       link.title = overlaidText;
     }
     const openAttachment = async () => {
-      const content = await this.linkService.getAttachmentContent(attachmentId);
+      const content = await this.linkService.getAttachmentContent(attachmentIds);
       if (content) {
         this.downloadManager?.openOrDownloadData(content, attachment.filename, dest);
       }
@@ -21917,15 +21933,15 @@ class FileAttachmentAnnotationElement extends AnnotationElement {
       isRenderable: true
     });
     const {
-      fileId,
+      fileIds,
       file
     } = this.data;
     this.filename = file.filename;
     this.content = file.content;
-    this.fileId = fileId;
+    this.fileIds = fileIds;
     this.linkService.eventBus?.dispatch("fileattachmentannotation", {
       source: this,
-      attachmentId: this.fileId,
+      attachmentIds: fileIds,
       ...file
     });
   }
@@ -21975,11 +21991,11 @@ class FileAttachmentAnnotationElement extends AnnotationElement {
       return;
     }
     const {
-      fileId,
+      fileIds,
       filename,
       content: fallbackContent
     } = this;
-    const content = (await this.linkService.getAttachmentContent(fileId)) || fallbackContent;
+    const content = (await this.linkService.getAttachmentContent(fileIds)) || fallbackContent;
     if (content) {
       this.downloadManager?.openOrDownloadData(content, filename);
     }
@@ -22011,14 +22027,14 @@ class MediaAnnotationElement extends AnnotationElement {
   }
   async #load(button) {
     const {
-      fileId,
+      fileIds,
       filename,
       contentType
     } = this.data.richMedia;
     button.disabled = true;
     let content;
     try {
-      content = await this.linkService.getAttachmentContent(fileId);
+      content = await this.linkService.getAttachmentContent(fileIds);
     } catch {
       return;
     } finally {
