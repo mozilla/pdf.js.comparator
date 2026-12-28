@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 3bba5bd
+ * pdfjsBuild = 7d3ced3
  */
 /******/ var __webpack_modules__ = ({
 
@@ -70633,7 +70633,7 @@ class ImageResizer {
       return 0;
     }
     const area = width * height;
-    if (!this.needsToBeResized(width, height)) {
+    if (maxArea < Infinity && !util.FeatureTest.isOffscreenCanvasSupported || !this.needsToBeResized(width, height)) {
       return area > maxArea ? Math.ceil(Math.log2(area / maxArea)) : 0;
     }
     const {
