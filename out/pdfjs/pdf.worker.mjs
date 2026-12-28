@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 94483ba
+ * pdfjsBuild = 3bba5bd
  */
 /******/ var __webpack_modules__ = ({
 
@@ -38329,73 +38329,63 @@ class PDFImage {
     const imageResizer = this.#imageResizer;
     const drawWidth = this.drawWidth;
     const drawHeight = this.drawHeight;
-    const imgData = {
-      width: drawWidth,
-      height: drawHeight,
-      interpolate: this.interpolate,
-      kind: 0,
-      data: null
-    };
     const numComps = this.numComps;
     const originalWidth = this.width;
     const originalHeight = this.height;
     const bpc = this.bpc;
     const rowBytes = originalWidth * numComps * bpc + 7 >> 3;
     const mustBeResized = isOffscreenCanvasSupported && imageResizer.needsToBeResized(drawWidth, drawHeight);
-    if (!this.smask && !this.mask && this.colorSpace.name === "DeviceRGBA") {
-      imgData.kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP;
-      const imgArray = imgData.data = await this.getImageBytes(originalHeight * originalWidth * 4, {
-        internal: isOffscreenCanvasSupported && mustBeResized
+    const useBitmap = isOffscreenCanvasSupported && !mustBeResized;
+    const hasMask = !!(this.smask || this.mask);
+    const needsOpacity = forceRGBA || hasMask;
+    const finishImage = (kind, data) => {
+      if (useBitmap) {
+        return this.createBitmap(kind, drawWidth, drawHeight, data);
+      }
+      const imgData = {
+        width: drawWidth,
+        height: drawHeight,
+        interpolate: this.interpolate,
+        kind,
+        data
+      };
+      const invert = kind === _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.GRAYSCALE_1BPP && this.needsDecode;
+      if (mustBeResized) {
+        return imageResizer.createImage(imgData, invert);
+      }
+      if (invert) {
+        for (let i = 0, ii = data.length; i < ii; i++) {
+          data[i] ^= 0xff;
+        }
+      }
+      return imgData;
+    };
+    if (!hasMask && this.colorSpace.name === "DeviceRGBA") {
+      const imgArray = await this.getImageBytes(originalHeight * originalWidth * 4, {
+        internal: mustBeResized
       });
       if (this.jpxPremultiplied) {
         const matteRgb = this.preblendMatte;
         PDFImage.#undoPreblend(imgArray, imgArray.length, matteRgb?.[0] ?? 0, matteRgb?.[1] ?? 0, matteRgb?.[2] ?? 0);
       }
-      if (isOffscreenCanvasSupported) {
-        if (!mustBeResized) {
-          return this.createBitmap(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP, drawWidth, drawHeight, imgArray);
-        }
-        return imageResizer.createImage(imgData);
-      }
-      return imgData;
+      return finishImage(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP, imgArray);
     }
-    if (!forceRGBA && !this.smask && !this.mask) {
+    if (!needsOpacity) {
       let kind;
       if (this.colorSpace.name === "DeviceGray" && bpc === 1) {
         kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.GRAYSCALE_1BPP;
       } else if (this.colorSpace.name === "DeviceRGB" && bpc === 8 && !this.needsDecode) {
         kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGB_24BPP;
       }
-      if (kind && drawWidth === originalWidth && drawHeight === originalHeight) {
-        const image = await this.#getImage(originalWidth, originalHeight);
+      if (kind) {
+        const image = await this.#getImage(drawWidth, drawHeight);
         if (image) {
           return image;
         }
         const data = await this.getImageBytes(originalHeight * rowBytes, {
-          internal: isOffscreenCanvasSupported && mustBeResized
+          internal: mustBeResized
         });
-        if (isOffscreenCanvasSupported) {
-          if (mustBeResized) {
-            return imageResizer.createImage({
-              data,
-              kind,
-              width: drawWidth,
-              height: drawHeight,
-              interpolate: this.interpolate
-            }, this.needsDecode);
-          }
-          return this.createBitmap(kind, originalWidth, originalHeight, data);
-        }
-        imgData.kind = kind;
-        imgData.data = data;
-        if (this.needsDecode) {
-          _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.assert(kind === _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.GRAYSCALE_1BPP, "PDFImage.createImageData: The image must be grayscale.");
-          const buffer = imgData.data;
-          for (let i = 0, ii = buffer.length; i < ii; i++) {
-            buffer[i] ^= 0xff;
-          }
-        }
-        return imgData;
+        return finishImage(kind, data);
       }
       if (this.image instanceof _jpeg_stream_js__WEBPACK_IMPORTED_MODULE_6__.JpegStream && !this.needsDecode) {
         let isHandled = false;
@@ -38414,7 +38404,7 @@ class PDFImage {
             }
           }
           let imageLength = originalHeight * rowBytes;
-          if (isOffscreenCanvasSupported && !mustBeResized) {
+          if (useBitmap) {
             switch (this.colorSpace.name) {
               case "DeviceGray":
                 imageLength *= 4;
@@ -38429,19 +38419,18 @@ class PDFImage {
               forceRGBA: true,
               internal: true
             });
-            return this.createBitmap(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP, drawWidth, drawHeight, rgba);
+            return finishImage(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP, rgba);
           }
           if (this.colorSpace.name === "DeviceGray") {
             imageLength *= 3;
           }
-          imgData.kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGB_24BPP;
-          imgData.data = await this.getImageBytes(imageLength, {
+          const rgb = await this.getImageBytes(imageLength, {
             drawWidth,
             drawHeight,
             forceRGB: true,
             internal: mustBeResized
           });
-          return mustBeResized ? imageResizer.createImage(imgData) : imgData;
+          return finishImage(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGB_24BPP, rgb);
         }
       }
     }
@@ -38460,54 +38449,29 @@ class PDFImage {
     });
     const actualHeight = 0 | imgArray.length / rowBytes * drawHeight / originalHeight;
     const comps = this.getComponents(imgArray);
-    let alpha01, maybeUndoPreblend;
-    let canvas, ctx, canvasImgData, data;
-    if (isOffscreenCanvasSupported && !mustBeResized) {
-      canvas = new OffscreenCanvas(drawWidth, drawHeight);
-      ctx = canvas.getContext("2d");
-      canvasImgData = ctx.createImageData(drawWidth, drawHeight);
-      data = canvasImgData.data;
-    }
-    imgData.kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP;
-    if (!forceRGBA && !this.smask && !this.mask) {
-      if (!isOffscreenCanvasSupported || mustBeResized) {
-        imgData.kind = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGB_24BPP;
-        data = new Uint8ClampedArray(drawWidth * drawHeight * 3);
-        alpha01 = 0;
-      } else {
-        const arr = new Uint32Array(data.buffer);
-        arr.fill(_shared_util_js__WEBPACK_IMPORTED_MODULE_0__.FeatureTest.isLittleEndian ? 0xff000000 : 0x000000ff);
-        alpha01 = 1;
-      }
-      maybeUndoPreblend = false;
-    } else {
-      if (!isOffscreenCanvasSupported || mustBeResized) {
-        data = new Uint8ClampedArray(drawWidth * drawHeight * 4);
-      }
-      alpha01 = 1;
-      maybeUndoPreblend = true;
+    const alpha01 = useBitmap || needsOpacity ? 1 : 0;
+    const kind = alpha01 ? _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGBA_32BPP : _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.ImageKind.RGB_24BPP;
+    const data = new Uint8ClampedArray(drawWidth * drawHeight * (3 + alpha01));
+    if (needsOpacity) {
       await this.fillOpacity(data, drawWidth, drawHeight, actualHeight, comps);
     }
     if (this.needsDecode) {
       this.decodeBuffer(comps);
     }
+    if (useBitmap && !needsOpacity) {
+      const pixels = new Uint32Array(data.buffer);
+      const black = _shared_util_js__WEBPACK_IMPORTED_MODULE_0__.FeatureTest.isLittleEndian ? 0xff000000 : 0x000000ff;
+      if (bpc === 8 && this.colorSpace.name === "DeviceGray") {
+        const count = drawWidth * actualHeight;
+        _shared_image_utils_js__WEBPACK_IMPORTED_MODULE_1__.grayToRGBA(comps.subarray(0, count), pixels);
+        pixels.fill(black, count);
+        return finishImage(kind, data);
+      }
+      pixels.fill(black);
+    }
     this.colorSpace.fillRgb(data, originalWidth, originalHeight, drawWidth, drawHeight, actualHeight, bpc, comps, alpha01);
-    if (maybeUndoPreblend) {
-      this.undoPreblend(data, drawWidth, actualHeight);
-    }
-    if (isOffscreenCanvasSupported && !mustBeResized) {
-      ctx.putImageData(canvasImgData, 0, 0);
-      const bitmap = canvas.transferToImageBitmap();
-      return {
-        data: null,
-        width: drawWidth,
-        height: drawHeight,
-        bitmap,
-        interpolate: this.interpolate
-      };
-    }
-    imgData.data = data;
-    return mustBeResized ? imageResizer.createImage(imgData) : imgData;
+    this.undoPreblend(data, drawWidth, actualHeight);
+    return finishImage(kind, data);
   }
   async fillGrayBuffer(buffer, {
     destWidth,
