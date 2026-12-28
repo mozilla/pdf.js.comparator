@@ -22,8 +22,8 @@
     "highway": {
       "repo": "https://github.com/google/highway.git",
       "ref": "HEAD",
-      "commit": "f38c0e027fe3aade755ff28b37f91ebbe74324e3"
+      "commit": "2fb1869d68163fa67a5b478fbe380eda3dda3478"
     }
   },
-  "fingerprint": "pdfium=eb6d9f29be15dc121c89314b6b408a8e0ff760ab;fast_float=4cac4cd08c48fc7aa985136383734cbdbd3e3c11;abseil=c8713eceb8a95713b52c067c735ef4dd8cdba460;dragonbox=beeeef91cf6fef89a4d4ba5e95d47ca64ccb3a44;highway=f38c0e027fe3aade755ff28b37f91ebbe74324e3"
+  "fingerprint": "pdfium=eb6d9f29be15dc121c89314b6b408a8e0ff760ab;fast_float=4cac4cd08c48fc7aa985136383734cbdbd3e3c11;abseil=c8713eceb8a95713b52c067c735ef4dd8cdba460;dragonbox=beeeef91cf6fef89a4d4ba5e95d47ca64ccb3a44;highway=2fb1869d68163fa67a5b478fbe380eda3dda3478"
 }
