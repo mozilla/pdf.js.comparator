@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 7d3ced3
+ * pdfjsBuild = bfede9b
  */
 /******/ var __webpack_modules__ = ({
 
