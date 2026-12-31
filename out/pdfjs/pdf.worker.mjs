@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 1fe570e
+ * pdfjsBuild = 8850f30
  */
 /******/ var __webpack_modules__ = ({
 
@@ -4103,7 +4103,8 @@ class TextAnnotation extends MarkupAnnotation {
     } else {
       this.data.rect[1] = this.data.rect[3] - DEFAULT_ICON_SIZE;
       this.data.rect[2] = this.data.rect[0] + DEFAULT_ICON_SIZE;
-      this.data.name = dict.has("Name") ? dict.get("Name").name : "Note";
+      const name = dict.get("Name");
+      this.data.name = name instanceof primitives.Name ? name.name : "Note";
     }
     if (dict.has("State")) {
       this.data.state = dict.get("State") || null;

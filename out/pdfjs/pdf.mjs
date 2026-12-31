@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 1fe570e
+ * pdfjsBuild = 8850f30
  */
 
 ;// ./src/shared/util.js
@@ -2070,7 +2070,7 @@ class FloatingToolbar {
 }
 
 ;// ./src/shared/internal_evt.js
-const INTERNAL_EVT = "46a21a83-4c7d-45f3-bba5-4572603ebc45";
+const INTERNAL_EVT = "0e8eb3a2-bcf9-418b-9289-c233d6853610";
 const internalOpt = Object.freeze({
   internal: INTERNAL_EVT
 });
@@ -2226,7 +2226,7 @@ class ImageManager {
     return this.#get(`${lastModified}_${name}_${size}_${type}`, file);
   }
   async getFromUrl(url) {
-    return this.#get(url, url);
+    return typeof url === "string" && isDataScheme(url) ? this.#get(url, url) : null;
   }
   async getFromBlob(id, blobPromise) {
     const blob = await blobPromise;
@@ -18403,7 +18403,7 @@ class InternalRenderTask {
   }
 }
 const version = "7.0.0";
-const build = "1fe570e";
+const build = "8850f30";
 
 ;// ./src/display/editor/color_picker.js
 
@@ -19950,10 +19950,14 @@ class TextAnnotationElement extends AnnotationElement {
   render() {
     this.container.classList.add("textAnnotation");
     const image = document.createElement("img");
-    image.src = this.imageResourcesPath + "annotation-" + this.data.name.toLowerCase() + ".svg";
+    const {
+      imgSrc,
+      type
+    } = this.#getImage();
+    image.src = imgSrc;
     image.setAttribute("data-l10n-id", "pdfjs-text-annotation-type");
     image.setAttribute("data-l10n-args", JSON.stringify({
-      type: this.data.name
+      type
     }));
     if (!this.data.popupRef && this.hasPopupData) {
       this.hasOwnCommentButton = true;
@@ -19961,6 +19965,32 @@ class TextAnnotationElement extends AnnotationElement {
     }
     this.container.append(image);
     return this.container;
+  }
+  #getImage() {
+    const {
+        name
+      } = this.data,
+      lowerName = name.toLowerCase();
+    let kind = "note";
+    switch (lowerName) {
+      case "check":
+      case "comment":
+      case "help":
+      case "insert":
+      case "key":
+      case "newparagraph":
+      case "noicon":
+      case "note":
+      case "paperclip":
+      case "paragraph":
+      case "pushpin":
+        kind = lowerName;
+        break;
+    }
+    return {
+      imgSrc: `${this.imageResourcesPath}annotation-${kind}.svg`,
+      type: getFilenameFromUrl(name)
+    };
   }
 }
 class WidgetAnnotationElement extends AnnotationElement {
