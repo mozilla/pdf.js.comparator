@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = 19bbe88
+ * pdfjsBuild = 1fe570e
  */
 /******/ var __webpack_modules__ = ({
 
@@ -29408,6 +29408,13 @@ class Type1Font {
 
 const SUPPLEMENTARY_PRIVATE_USE_AREA_B = 0x100000;
 const PRIVATE_USE_AREAS = [[0xe000, 0xf8ff], [SUPPLEMENTARY_PRIVATE_USE_AREA_B, 0x10fffd]];
+function isControlChar(str) {
+  if (str.length !== 1) {
+    return false;
+  }
+  const code = str.charCodeAt(0);
+  return code <= 0x1f || code >= 0x7f && code <= 0x9f;
+}
 const PDF_GLYPH_SPACE_UNITS = 1000;
 const EXPORT_DATA_PROPERTIES = ["bbox", "black", "bold", "cssFontInfo", "data", "disableFontFace", "fallbackName", "fontExtraProperties", "fontMatrix", "generatedFontName", "isInvalidPDFjsFont", "isType3Font", "italic", "loadedName", "missingFile", "remeasure", "systemFontInfo", "vertical"];
 const EXPORT_DATA_EXTRA_PROPERTIES = ["ascent", "composite", "defaultEncoding", "defaultVMetrics", "defaultWidth", "descent", "differences", "isMonospace", "isSerifFont", "isSymbolicFont", "name", "seacMap", "subtype", "toFontChar", "type", "vmetrics", "widths"];
@@ -32091,7 +32098,7 @@ class Font {
     }
     if (useGlyphShape) {
       unicode = this.#getGlyphShape(charcode) ?? "";
-    } else if (/^\p{Cc}$/u.test(unicode) && !(hasExplicitToUnicode && /^\s$/.test(mappedUnicode))) {
+    } else if (isControlChar(unicode) && !(hasExplicitToUnicode && /^\s$/.test(mappedUnicode))) {
       unicode = String.fromCodePoint(SUPPLEMENTARY_PRIVATE_USE_AREA_B + unicode.charCodeAt(0));
     }
     const isUnicodeVisual = useGlyphShape ? !!(0,bidi.getMirroredChar)(unicode) : this.#isUnicodeVisual(charcode, mappedUnicode);
