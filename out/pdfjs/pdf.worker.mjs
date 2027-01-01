@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = b7ab6b5
+ * pdfjsBuild = b6729ec
  */
 /******/ var __webpack_modules__ = ({
 
@@ -14180,7 +14180,7 @@ class XRef {
     }
     const num = ref.num;
     const cacheEntry = this.#cacheMap.get(num);
-    if (cacheEntry !== undefined) {
+    if (cacheEntry !== undefined && !(suppressEncryption && this.getEntry(num)?.uncompressed)) {
       if (cacheEntry instanceof primitives.Dict && !cacheEntry.objId) {
         cacheEntry.objId = ref.toString();
       }
@@ -14243,7 +14243,7 @@ class XRef {
       throw new core_utils.XRefEntryException(`Bad (uncompressed) XRef entry: ${ref}`);
     }
     xrefEntry = this.encrypt && !suppressEncryption ? parser.getObj(this.encrypt.createCipherTransform(num, gen)) : parser.getObj();
-    if (!(xrefEntry instanceof base_stream.BaseStream)) {
+    if (!suppressEncryption && !(xrefEntry instanceof base_stream.BaseStream)) {
       this.#cacheMap.set(num, xrefEntry);
     }
     return xrefEntry;
@@ -18415,7 +18415,7 @@ class PDFEditor {
     this.currentDocument = null;
     return result;
   }
-  async #createChanges(encrypt, encryptRef) {
+  async #createChanges(encrypt) {
     const changes = new _primitives_js__WEBPACK_IMPORTED_MODULE_1__.RefMap();
     changes.put(_primitives_js__WEBPACK_IMPORTED_MODULE_1__.Ref.get(0, 0xffff), {
       data: null
@@ -18427,10 +18427,7 @@ class PDFEditor {
         await this.#createObjectStream(ref, obj, changes);
       } else if (typeof obj === "string") {
         const buffer = [];
-        await _writer_js__WEBPACK_IMPORTED_MODULE_2__.writeObject(ref, obj, buffer, {
-          encrypt,
-          encryptRef
-        });
+        await _writer_js__WEBPACK_IMPORTED_MODULE_2__.writeObject(ref, obj, buffer, encrypt);
         changes.put(ref, {
           data: buffer.join("")
         });
@@ -18476,7 +18473,7 @@ class PDFEditor {
     await this.#makeRoot();
     const infoMap = this.#makeInfo();
     const [encryptRef, encrypt, fileIds] = await this.#makeEncrypt();
-    const [changes, xrefTableRef] = await this.#createChanges(encrypt, encryptRef);
+    const [changes, xrefTableRef] = await this.#createChanges(encrypt);
     const header = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_3__.stringToBytes)(`%PDF-${this.version}\n%\xfa\xde\xfa\xce`);
     return _writer_js__WEBPACK_IMPORTED_MODULE_2__.incrementalUpdate({
       originalData: header,
@@ -18492,8 +18489,7 @@ class PDFEditor {
       },
       useXrefStream: this.useObjectStreams,
       xref: {
-        encrypt,
-        encryptRef
+        encrypt
       }
     });
   }
@@ -57206,11 +57202,8 @@ class WasmLoader {
 
 
 
-async function writeObject(ref, obj, buffer, {
-  encrypt = null,
-  encryptRef = null
-}) {
-  const transform = encrypt && encryptRef !== ref ? encrypt.createCipherTransform(ref.num, ref.gen) : null;
+async function writeObject(ref, obj, buffer, encrypt = null) {
+  const transform = encrypt?.createCipherTransform(ref.num, ref.gen);
   buffer.push(`${ref.num} ${ref.gen} obj\n`);
   await writeValue(obj, buffer, transform);
   buffer.push("\nendobj\n");
@@ -57529,7 +57522,7 @@ async function getXRefStreamTable(xrefInfo, baseOffset, newRefs, newXref, buffer
     offset = writeInt(objOffset, sizes[1], offset, data);
     offset = writeInt(gen, sizes[2], offset, data);
   }
-  await writeObject(xrefInfo.newRef, stream, buffer, {});
+  await writeObject(xrefInfo.newRef, stream, buffer);
   buffer.push("startxref\n", baseOffset.toString(), "\n%%EOF\n");
 }
 function computeIDs(baseOffset, xrefInfo, newXref) {
@@ -57556,7 +57549,10 @@ function getTrailerDict(xrefInfo, changes, useXrefStream) {
   newXref.setIfDefined("Encrypt", xrefInfo?.encryptRef);
   return newXref;
 }
-async function writeChanges(changes, xref, buffer = []) {
+async function writeChanges(changes, {
+  encrypt,
+  encryptRef
+}, buffer = []) {
   const newRefs = [];
   for (const [ref, {
     data,
@@ -57579,7 +57575,8 @@ async function writeChanges(changes, xref, buffer = []) {
       });
       continue;
     }
-    await writeObject(ref, data, buffer, xref);
+    const isEncryptDict = encryptRef instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Ref && _primitives_js__WEBPACK_IMPORTED_MODULE_1__.isRefsEqual(ref, encryptRef);
+    await writeObject(ref, data, buffer, isEncryptDict ? null : encrypt);
     newRefs.push({
       ref,
       data: buffer.join("")
@@ -57622,7 +57619,10 @@ async function incrementalUpdate({
   }
   const newXref = getTrailerDict(xrefInfo, changes, useXrefStream);
   const buffer = [];
-  const newRefs = await writeChanges(changes, xref, buffer);
+  const newRefs = await writeChanges(changes, {
+    encrypt: xref?.encrypt,
+    encryptRef: xrefInfo.encryptRef
+  }, buffer);
   let baseOffset = originalData.length;
   const lastByte = originalData.at(-1);
   if (lastByte !== 0x0a && lastByte !== 0x0d) {
