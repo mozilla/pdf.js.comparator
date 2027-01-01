@@ -21,7 +21,7 @@
 
 /**
  * pdfjsVersion = 7.0.0
- * pdfjsBuild = b6729ec
+ * pdfjsBuild = b9c0951
  */
 /******/ var __webpack_modules__ = ({
 
@@ -11729,6 +11729,44 @@ class ChangesXRefWrapper {
   getNewTemporaryRef() {
     return this.#xref.getNewTemporaryRef();
   }
+  copyObject(obj, sourceXref, refs, suppressEncryption = false) {
+    const copy = async value => {
+      if (value instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Ref) {
+        const existing = refs.get(value);
+        if (existing) {
+          return existing;
+        }
+        const ref = this.getNewTemporaryRef();
+        refs.put(value, ref);
+        const source = await sourceXref.fetchAsync(value, suppressEncryption);
+        this.#changes.put(ref, {
+          data: await copy(source)
+        });
+        return ref;
+      }
+      if (Array.isArray(value)) {
+        return Promise.all(value.map(copy));
+      }
+      let dict;
+      if (value instanceof _base_stream_js__WEBPACK_IMPORTED_MODULE_2__.BaseStream) {
+        ({
+          dict
+        } = value = value.getOriginalStream().clone());
+      } else if (value instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Dict) {
+        dict = value = value.clone();
+      } else {
+        return value;
+      }
+      dict.xref = this;
+      const promises = [];
+      for (const [key, raw] of dict.getRawEntries()) {
+        promises.push(copy(raw).then(cloned => dict.set(key, cloned)));
+      }
+      await Promise.all(promises);
+      return value;
+    };
+    return copy(obj);
+  }
   fetch(ref) {
     return this.#changes.has(ref) ? this.#changes.get(ref).data : this.#xref.fetch(ref);
   }
@@ -13586,7 +13624,7 @@ class XRef {
   #parsedWithRecovery = false;
   #pendingRefs = new primitives.RefSet();
   #persistentRefsCache = null;
-  #xrefSectionOffsets = new Set();
+  #xrefParsedEnds = new Map();
   #xrefSectionsComplete = true;
   #xrefStms = new Set();
   constructor(stream, pdfManager) {
@@ -14107,6 +14145,7 @@ class XRef {
           allowStreams: true
         });
         let obj = parser.getObj();
+        const headerEnd = stream.pos;
         let dict;
         if (primitives.isCmd(obj, "xref")) {
           dict = this.processXRefTable(parser);
@@ -14128,7 +14167,7 @@ class XRef {
         } else {
           throw new util.FormatError("Invalid XRef stream header");
         }
-        this.#xrefSectionOffsets.add(startXRef);
+        this.#xrefParsedEnds.set(startXRef, Math.max(headerEnd, stream.pos));
         obj = dict.get("Prev");
         if (Number.isInteger(obj)) {
           this.startXRefQueue.push(obj);
@@ -14158,10 +14197,9 @@ class XRef {
     if (this.#parsedWithRecovery || !this.#xrefSectionsComplete) {
       return null;
     }
-    const relativeOffset = offset - this.stream.start;
     let count = 0;
-    for (const sectionOffset of this.#xrefSectionOffsets) {
-      if (sectionOffset >= relativeOffset && !this.#xrefStms.has(sectionOffset)) {
+    for (const [startXRef, end] of this.#xrefParsedEnds) {
+      if (end > offset && !this.#xrefStms.has(startXRef)) {
         count++;
       }
     }
@@ -18390,30 +18428,27 @@ class PDFEditor {
     }
     return storage.size > 0 ? storage : null;
   }
-  async #makeEncrypt() {
-    const documentData = this.#getSingleDocumentData();
-    if (!documentData) {
-      return [null, null, null];
+  async #copyEncryptDict(xref, changes) {
+    const objects = new _primitives_js__WEBPACK_IMPORTED_MODULE_1__.RefMap();
+    const target = new _core_utils_js__WEBPACK_IMPORTED_MODULE_0__.ChangesXRefWrapper(objects, this.xrefWrapper);
+    const copy = await target.copyObject(xref.trailer.getRaw("Encrypt"), xref, new _primitives_js__WEBPACK_IMPORTED_MODULE_1__.RefMap(), true);
+    let encryptRef = copy;
+    if (copy instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Dict) {
+      encryptRef = this.newRef;
+      objects.put(encryptRef, {
+        data: copy
+      });
     }
-    const {
-      document: {
-        xref: {
-          trailer,
-          encrypt
-        }
-      }
-    } = documentData;
-    if (!trailer.has("Encrypt")) {
-      return [null, null, null];
+    for (const [objRef, {
+      data
+    }] of objects.items()) {
+      const buffer = [];
+      await _writer_js__WEBPACK_IMPORTED_MODULE_2__.writeObject(objRef, data, buffer);
+      changes.put(objRef, {
+        data: buffer.join("")
+      });
     }
-    const encryptDict = trailer.get("Encrypt");
-    if (!(encryptDict instanceof _primitives_js__WEBPACK_IMPORTED_MODULE_1__.Dict)) {
-      return [null, null, null];
-    }
-    this.currentDocument = documentData;
-    const result = [await this.#cloneObject(encryptDict, trailer.xref), encrypt, trailer.get("ID")];
-    this.currentDocument = null;
-    return result;
+    return encryptRef;
   }
   async #createChanges(encrypt) {
     const changes = new _primitives_js__WEBPACK_IMPORTED_MODULE_1__.RefMap();
@@ -18437,7 +18472,7 @@ class PDFEditor {
         });
       }
     }
-    return [changes, this.newRef];
+    return changes;
   }
   async #createObjectStream(objStreamRef, objRefs, changes) {
     const streamBuffer = [""];
@@ -18472,8 +18507,9 @@ class PDFEditor {
   async writePDF() {
     await this.#makeRoot();
     const infoMap = this.#makeInfo();
-    const [encryptRef, encrypt, fileIds] = await this.#makeEncrypt();
-    const [changes, xrefTableRef] = await this.#createChanges(encrypt);
+    const xref = this.#getSingleDocumentData()?.document.xref;
+    const changes = await this.#createChanges(xref?.encrypt);
+    const encryptRef = xref?.encrypt ? await this.#copyEncryptDict(xref, changes) : null;
     const header = (0,_shared_util_js__WEBPACK_IMPORTED_MODULE_3__.stringToBytes)(`%PDF-${this.version}\n%\xfa\xde\xfa\xce`);
     return _writer_js__WEBPACK_IMPORTED_MODULE_2__.incrementalUpdate({
       originalData: header,
@@ -18483,14 +18519,12 @@ class PDFEditor {
         rootRef: this.rootRef,
         infoRef: this.infoRef,
         encryptRef,
-        newRef: xrefTableRef,
-        fileIds: fileIds || [null, null],
+        newRef: this.newRef,
+        fileIds: encryptRef && xref.trailer.get("ID") || [null, null],
         infoMap
       },
       useXrefStream: this.useObjectStreams,
-      xref: {
-        encrypt
-      }
+      xref
     });
   }
 }
@@ -21277,11 +21311,12 @@ class PartialEvaluator {
       }
     } else {
       const fontRes = resources.get("Font");
-      if (fontRes) {
+      if (fontRes instanceof primitives.Dict) {
         fontRef = fontRes.getRaw(fontName);
       }
     }
-    if (fontRef) {
+    const fontRefIsRef = fontRef instanceof primitives.Ref;
+    if (fontRefIsRef) {
       if (this.type3FontRefs?.has(fontRef)) {
         return errorFont();
       }
@@ -21289,10 +21324,12 @@ class PartialEvaluator {
         return this.fontCache.get(fontRef);
       }
       try {
-        font = this.xref.fetchIfRef(fontRef);
+        font = this.xref.fetch(fontRef);
       } catch (ex) {
         (0,util.warn)(`loadFont - lookup failed: "${ex}".`);
       }
+    } else if (fontRef) {
+      font = fontRef;
     }
     if (!(font instanceof primitives.Dict)) {
       if (!this.options.ignoreErrors && !this.parsingType3Font) {
@@ -21321,7 +21358,6 @@ class PartialEvaluator {
       descriptor,
       hash
     } = preEvaluatedFont;
-    const fontRefIsRef = fontRef instanceof primitives.Ref;
     let fontID;
     if (hash && descriptor instanceof primitives.Dict) {
       const fontAliases = descriptor.fontAliases ||= Object.create(null);
